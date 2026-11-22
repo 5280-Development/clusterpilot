@@ -19,6 +19,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
+import { RowActionsMenu } from "@/components/actions/RowActionsMenu";
+import { useClusters } from "@/hooks/api";
+import { useShell } from "@/stores/shell";
 import type { components } from "@/api/schema";
 
 type Row = components["schemas"]["Row"];
@@ -51,6 +54,9 @@ interface Props {
 
 export function ResourceTable({ model, kind, onRowClick }: Props) {
   const navigate = useNavigate();
+  const context = useShell((s) => s.context);
+  const { data: clusters } = useClusters();
+  const protection = clusters?.find((c) => c.context === context)?.protection;
   const [filter, setFilter] = useState("");
 
   const columns = useMemo(
@@ -152,6 +158,23 @@ export function ResourceTable({ model, kind, onRowClick }: Props) {
                     {flexRender(c.column.columnDef.cell, c.getContext())}
                   </TableCell>
                 ))}
+                {context && r.original.name && (
+                  <TableCell
+                    className="w-8"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <RowActionsMenu
+                      context={context}
+                      target={{
+                        kind,
+                        namespace: r.original.namespace,
+                        name: r.original.name,
+                      }}
+                      protection={protection}
+                      labels={r.original.labels}
+                    />
+                  </TableCell>
+                )}
               </TableRow>
             ))}
             {table.getRowModel().rows.length === 0 && (

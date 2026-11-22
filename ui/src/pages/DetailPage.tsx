@@ -11,7 +11,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { YamlPane } from "@/components/detail/YamlPane";
-import { useDetail } from "@/hooks/api";
+import { RowActionsMenu } from "@/components/actions/RowActionsMenu";
+import { useClusters, useDetail } from "@/hooks/api";
 import { useShell } from "@/stores/shell";
 import { cn } from "@/lib/utils";
 
@@ -36,6 +37,8 @@ export function DetailPage() {
   const [yamlOpen, setYamlOpen] = useState(false);
   const ns = namespace === "_all" ? undefined : namespace;
   const { data: d, isLoading, error, refetch } = useDetail(context, kind, ns, name);
+  const { data: clusters } = useClusters();
+  const protection = clusters?.find((c) => c.context === context)?.protection;
 
   if (isLoading)
     return <div className="p-4 text-sm text-muted-foreground">Loading…</div>;
@@ -65,6 +68,16 @@ export function DetailPage() {
               )}
             </div>
             <div className="ml-auto flex items-center gap-1">
+              {context && kind && name && (
+                <RowActionsMenu
+                  context={context}
+                  target={{ kind, namespace: ns, name }}
+                  protection={protection}
+                  labels={d.metadata?.labels}
+                  annotations={d.metadata?.annotations}
+                  onDone={() => refetch()}
+                />
+              )}
               <Button
                 variant={yamlOpen ? "secondary" : "outline"}
                 size="sm"

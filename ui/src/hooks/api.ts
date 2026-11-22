@@ -115,6 +115,28 @@ export function useDetail(
   });
 }
 
+export function useCanI(
+  context: string | null,
+  verb: string,
+  resource: string | undefined,
+  namespace?: string,
+  name?: string,
+) {
+  return useQuery({
+    queryKey: ["can-i", context, verb, resource, namespace, name],
+    enabled: !!context && !!resource,
+    queryFn: async () => {
+      const { data, error } = await api.GET("/api/clusters/{ctx}/can-i", {
+        params: {
+          path: { ctx: context! },
+          query: { verb, resource, namespace, name },
+        },
+      });
+      return unwrap(data, error);
+    },
+  });
+}
+
 export function useNamespaces(context: string | null) {
   return useQuery({
     queryKey: ["namespaces", context],

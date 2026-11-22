@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
 import { ResourceTable } from "./ResourceTable";
 import type { components } from "@/api/schema";
@@ -37,10 +38,15 @@ const PODS: TableModel = {
 };
 
 function renderTable(model: TableModel = PODS) {
+  const qc = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
   return render(
-    <MemoryRouter>
-      <ResourceTable model={model} kind="pods" />
-    </MemoryRouter>,
+    <QueryClientProvider client={qc}>
+      <MemoryRouter>
+        <ResourceTable model={model} kind="pods" />
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 
