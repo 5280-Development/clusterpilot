@@ -1,12 +1,52 @@
-export function App() {
+import { BrowserRouter, Route, Routes, useSearchParams } from "react-router";
+import { TopBar } from "@/components/shell/TopBar";
+import { Sidebar } from "@/components/shell/Sidebar";
+import { TabBar } from "@/components/shell/TabBar";
+import { KindPage } from "@/pages/KindPage";
+
+function SearchPage() {
+  const [params] = useSearchParams();
+  return (
+    <div className="p-4 text-sm">
+      Search results for &ldquo;{params.get("q")}&rdquo; — REQ-004.7 lands the
+      grouped results view.
+    </div>
+  );
+}
+
+function EmptyPane() {
+  return (
+    <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+      Pick a kind in the sidebar to open a tab.
+    </div>
+  );
+}
+
+export function AppRoutes() {
   return (
     <div className="flex h-screen flex-col">
-      <header className="border-b px-3 py-1.5 text-sm font-medium">
-        KubeView
-      </header>
-      <main className="flex-1 p-4 text-sm text-muted-foreground">
-        Shell scaffold — surfaces land in later slices.
-      </main>
+      <TopBar />
+      <div className="flex min-h-0 flex-1">
+        <Sidebar />
+        <main className="flex min-w-0 flex-1 flex-col">
+          <TabBar />
+          <div className="min-h-0 flex-1 overflow-auto">
+            <Routes>
+              <Route path="/" element={<EmptyPane />} />
+              <Route path="/k/:kind" element={<KindPage />} />
+              <Route path="/search" element={<SearchPage />} />
+            </Routes>
+          </div>
+        </main>
+      </div>
     </div>
+  );
+}
+
+export function App() {
+  return (
+    <BrowserRouter>
+      <AppRoutes />
+    </BrowserRouter>
   );
 }

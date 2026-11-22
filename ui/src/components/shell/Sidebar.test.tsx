@@ -1,0 +1,94 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router";
+import { Sidebar } from "./Sidebar";
+import { useShell } from "@/stores/shell";
+import { useTabs } from "@/stores/tabs";
+import { usePrefs } from "@/stores/prefs";
+
+const KINDS = [
+  { kind: "deployments", kindName: "Deployment", namespaced: true },
+  { kind: "pods", kindName: "Pod", namespaced: true },
+  { kind: "services", kindName: "Service", namespaced: true },
+  { kind: "nodes", kindName: "Node", namespaced: false },
+];
+
+function renderSidebar() {
+  const qc = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={qc}>
+      <MemoryRouter>
+        <Sidebar />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+describe("Sidebar", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    useShell.setState({ context: "minikube", namespace: null, globalFilter: "" });
+    useTabs.setState({ tabs: [], activeId: null });
+    usePrefs.setState({ favorites: [], recents: [], collapsed: [] });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() =>
+        Promise.resolve(
+          new Response(JSON.stringify(KINDS), { status: 200 }),
+        ),
+      ),
+    );
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("renders kinds under group headers", async () => {
+    renderSidebar();
+    expect(await screen.findByText("Pod")).toBeInTheDocument();
+    expect(screen.getByText("Workloads")).toBeInTheDocument();
+    expect(screen.getByText("Network")).toBeInTheDocument();
+    expect(screen.getByText("Cluster")).toBeInTheDocument();
+  });
+
+  it("typeahead narrows to matching kinds", async () => {
+    renderSidebar();
+    const input = await screen.findByPlaceholderText(/filter kinds/i);
+    await userEvent.type(input, "po");
+
+    expect(screen.queryByText("Pod")).toBeInTheDocument();
+    expect(screen.queryByText("Service")).not.toBeInTheDocument();
+    expect(screen.queryByText("Node")).not.toBeInTheDocument();
+  });
+
+  it("starring a kind moves it to favorites and persists", async () => {
+    renderSidebar();
+    await screen.findByText("Pod");
+    await userEvent.click(
+      screen.getByRole("button", { name: "favorite pods" }),
+    );
+
+    expect(usePrefs.getState().favorites).toContain("pods");
+    expect(await screen.findByText("Favorites")).toBeInTheDocument();
+  });
+
+  it("clicking a kind opens a tab and records a recent", async () => {
+    renderSidebar();
+    await userEvent.click(await screen.findByText("Pod"));
+
+    expect(useTabs.getState().tabs).toHaveLength(1);
+    expect(useTabs.getState().tabs[0]?.kind).toBe("pods");
+    expect(usePrefs.getState().recents).toContain("pods");
+  });
+
+  it("collapsing a group persists the collapsed state", async () => {
+    renderSidebar();
+    await userEvent.click(
+      await screen.findByRole("button", { name: /workloads/i }),
+    );
+
+    expect(usePrefs.getState().collapsed).toContain("Workloads");
+  });
+});

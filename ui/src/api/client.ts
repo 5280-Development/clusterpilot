@@ -5,7 +5,10 @@ export function createApi(fetchImpl?: typeof fetch) {
   return createClient<paths>({
     baseUrl: globalThis.location?.origin ?? "",
     credentials: "same-origin",
-    fetch: fetchImpl,
+    fetch:
+      fetchImpl ??
+      ((input: RequestInfo | URL, init?: RequestInit) =>
+        globalThis.fetch(input, init)),
   });
 }
 
