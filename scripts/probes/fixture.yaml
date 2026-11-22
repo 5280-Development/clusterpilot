@@ -1,0 +1,53 @@
+# REQ-603.1 — opt-in fixture workload applied by `real-cluster-check.sh
+# --with-fixture` (lifecycle in scripts/probes/fixture.sh).
+#
+# Three objects only — namespace kubeview-e2e, a 1-replica nginx Deployment,
+# a Service selecting it. Every object carries kubeview.dev/e2e=true so the
+# entire mutation surface on a user's real cluster is auditable (ConOps
+# §3.2, D4) and `kubectl get -n kubeview-e2e all -l kubeview.dev/e2e` lists
+# everything the fixture creates. No other kinds.
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kubeview-e2e
+  labels:
+    kubeview.dev/e2e: "true"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kubeview-e2e-nginx
+  namespace: kubeview-e2e
+  labels:
+    kubeview.dev/e2e: "true"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: kubeview-e2e-nginx
+  template:
+    metadata:
+      labels:
+        app: kubeview-e2e-nginx
+        kubeview.dev/e2e: "true"
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.27-alpine
+          ports:
+            - containerPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kubeview-e2e-nginx
+  namespace: kubeview-e2e
+  labels:
+    kubeview.dev/e2e: "true"
+spec:
+  selector:
+    app: kubeview-e2e-nginx
+  ports:
+    - port: 80
+      targetPort: 80

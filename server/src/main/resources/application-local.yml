@@ -1,0 +1,13 @@
+# REQ-001.2 — local mode: loopback-only listener, no authentication
+# (see LocalSecurityConfig), filesystem kubeconfig.
+server:
+  address: 127.0.0.1
+
+spring:
+  autoconfigure:
+    # The credential vault (JPA + datasource) is hosted-mode only — local mode
+    # reads kubeconfig from disk and must not boot an unused embedded database.
+    exclude:
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+      - org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.jpa.JpaRepositoriesAutoConfiguration

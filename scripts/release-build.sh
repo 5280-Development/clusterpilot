@@ -1,0 +1,135 @@
+#!/usr/bin/env bash
+# REQ-403.1 (ConOps D3) — one-command KubeView release build.
+#
+# Runs `mvn -Prelease package` on server/ which:
+#   1. builds kubeview.jar (fat jar, embedded UI),
+#   2. stages a thin jar + flat runtime deps into target/package-input/,
+#   3. jlinks a trimmed runtime into target/jlink-runtime/,
+#   4. invokes jpackage into target/dist/,
+# then renames the produced installer to
+#   kubeview-<version>-<os>-<arch>.<ext>
+# so every artifact carries version + architecture in its name.
+#
+# Usage:
+#   scripts/release-build.sh [jpackage-type]
+#
+#   jpackage-type defaults per OS: dmg (macOS), deb (Linux), exe (Windows).
+#   Override with arg 1 or KUBEVIEW_RELEASE_TYPE (dmg|pkg|exe|msi|deb|rpm|app-image).
+#
+# Env overrides:
+#   JAVA_HOME            JDK with jlink/jpackage (default: ~/.sdkman/candidates/java/current)
+#   MVN                  maven executable (default: mvn)
+#   KUBEVIEW_MAIN_CLASS  packaged entry point (default: com.kubeview.launcher.DesktopLauncher,
+#                        REQ-403.2 — resolves the port, boots KubeviewApplication, opens
+#                        the UI in the default browser; override to package the plain
+#                        java -jar entry point instead)
+#   KUBEVIEW_APP_VERSION installer --app-version (default: project version minus any -SUFFIX;
+#                        macOS/Windows installers require numeric a.b.c, and macOS bundlers
+#                        reject a leading 0 — so 0.0.1 coerces to 1. The artifact FILENAME
+#                        always keeps the true project version.)
+#   KUBEVIEW_SKIP_UI     skip the npm UI build (default: false)
+#   KUBEVIEW_SKIP_TESTS  skip unit tests during the release package (default: false)
+#
+# Signing/notarization: artifacts are UNSIGNED (ConOps §4 — out of scope).
+# Hook points documented in packaging/README.md.
+
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SERVER_POM="$ROOT_DIR/server/pom.xml"
+DIST_DIR="$ROOT_DIR/server/target/dist"
+
+# Prefer the project's toolchain JDK 21 when present (keeps the bundled runtime
+# on the same major as java.version); fall back to sdkman 'current' otherwise.
+if [[ -z "${JAVA_HOME:-}" ]]; then
+  if [[ -x "$HOME/.sdkman/candidates/java/21.0.2-tem/bin/jlink" ]]; then
+    JAVA_HOME="$HOME/.sdkman/candidates/java/21.0.2-tem"
+  else
+    JAVA_HOME="$HOME/.sdkman/candidates/java/current"
+  fi
+fi
+export JAVA_HOME
+MVN="${MVN:-mvn}"
+
+if [[ ! -x "$JAVA_HOME/bin/jpackage" || ! -x "$JAVA_HOME/bin/jlink" ]]; then
+  echo "release-build: JAVA_HOME ($JAVA_HOME) has no jpackage/jlink — point it at a full JDK 21+." >&2
+  exit 2
+fi
+
+# --- platform detection -------------------------------------------------------
+case "$(uname -s)" in
+  Darwin)                        OS_TAG="macos";   DEFAULT_TYPE="dmg" ;;
+  Linux)                         OS_TAG="linux";   DEFAULT_TYPE="deb" ;;
+  MINGW*|MSYS*|CYGWIN*|Windows_NT) OS_TAG="windows"; DEFAULT_TYPE="exe" ;;
+  *) echo "release-build: unsupported OS '$(uname -s)'" >&2; exit 2 ;;
+esac
+
+case "$(uname -m)" in
+  arm64|aarch64) ARCH_TAG="arm64" ;;
+  x86_64|amd64)  ARCH_TAG="x86_64" ;;
+  *)             ARCH_TAG="$(uname -m)" ;;
+esac
+
+RELEASE_TYPE="${KUBEVIEW_RELEASE_TYPE:-${1:-$DEFAULT_TYPE}}"
+MAIN_CLASS="${KUBEVIEW_MAIN_CLASS:-com.kubeview.launcher.DesktopLauncher}"
+SKIP_UI="${KUBEVIEW_SKIP_UI:-false}"
+SKIP_TESTS="${KUBEVIEW_SKIP_TESTS:-false}"
+
+# --- resolve project version --------------------------------------------------
+VERSION="$("$MVN" -B -q -f "$SERVER_POM" help:evaluate \
+            -Dexpression=project.version -DforceStdout 2>/dev/null | tail -1)"
+if [[ -z "$VERSION" ]]; then
+  echo "release-build: could not resolve project.version from $SERVER_POM" >&2
+  exit 1
+fi
+# Installers on macOS/Windows want a numeric a.b.c — strip any -SNAPSHOT/-rc suffix.
+APP_VERSION="${KUBEVIEW_APP_VERSION:-${VERSION%%-*}}"
+# macOS bundlers reject a leading-zero version component ("The first number in an
+# app-version cannot be zero or negative"): 0.0.1 -> 0.1 -> 1.
+while [[ "$APP_VERSION" == 0.* ]]; do APP_VERSION="${APP_VERSION#0.}"; done
+
+echo "release-build: version=$VERSION app-version=$APP_VERSION os=$OS_TAG arch=$ARCH_TAG type=$RELEASE_TYPE main-class=$MAIN_CLASS"
+
+# --- build --------------------------------------------------------------------
+mkdir -p "$DIST_DIR"
+MARKER="$(mktemp)"
+
+"$MVN" -B -f "$SERVER_POM" -Prelease package \
+  -Dkubeview.skip.ui="$SKIP_UI" \
+  -Dkubeview.skip.ui.copy="$SKIP_UI" \
+  -DskipTests="$SKIP_TESTS" \
+  -Dkubeview.release.jdk.home="$JAVA_HOME" \
+  -Dkubeview.release.type="$RELEASE_TYPE" \
+  -Dkubeview.release.main-class="$MAIN_CLASS" \
+  -Dkubeview.release.app-version="$APP_VERSION"
+
+# --- normalize artifact name --------------------------------------------------
+ARTIFACT="$(find "$DIST_DIR" -maxdepth 1 -type f -newer "$MARKER" \
+            \( -name '*.dmg' -o -name '*.pkg' -o -name '*.exe' -o -name '*.msi' \
+               -o -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' \
+               -o -name '*.tar.gz' \) | head -1)"
+rm -f "$MARKER"
+
+if [[ -z "$ARTIFACT" ]]; then
+  # app-image produces a directory, not a file — report it and leave naming to
+  # the caller (matrix task decides per-OS packaging of app images).
+  ARTIFACT_DIR="$(find "$DIST_DIR" -mindepth 1 -maxdepth 1 -type d | head -1)"
+  if [[ -n "$ARTIFACT_DIR" ]]; then
+    echo "release-build: produced app-image directory: $ARTIFACT_DIR"
+    exit 0
+  fi
+  echo "release-build: jpackage produced no artifact in $DIST_DIR" >&2
+  exit 1
+fi
+
+EXT="${ARTIFACT##*.}"
+[[ "$ARTIFACT" == *.tar.gz ]] && EXT="tar.gz"
+FINAL="$DIST_DIR/kubeview-${VERSION}-${OS_TAG}-${ARCH_TAG}.${EXT}"
+mv -f "$ARTIFACT" "$FINAL"
+
+if [[ ! -s "$FINAL" ]]; then
+  echo "release-build: artifact is empty: $FINAL" >&2
+  exit 1
+fi
+
+echo "release-build: OK -> $FINAL ($(du -h "$FINAL" | cut -f1) bytes, unsigned)"

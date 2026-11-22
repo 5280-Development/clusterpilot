@@ -1,0 +1,44 @@
+spring:
+  application:
+    name: kubeview
+  # Plain `java -jar kubeview.jar` runs local mode (ConOps §3: bind 127.0.0.1,
+  # no login, filesystem kubeconfig). Hosted deployments set
+  # SPRING_PROFILES_ACTIVE=hosted.
+  profiles:
+    default: local
+
+server:
+  port: ${PORT:8080}
+
+# OpenAPI — spec at /v3/api-docs, interactive UI at /swagger-ui/index.html.
+# Emitted as OpenAPI 3.1 (latest). Both are ordinary endpoints, so hosted
+# mode keeps them behind authentication like everything else (fail-closed).
+springdoc:
+  api-docs:
+    version: openapi_3_1
+  swagger-ui:
+    path: /swagger-ui/index.html
+    tags-sorter: alpha
+    operations-sorter: alpha
+
+kubeview:
+  # Local-mode kubeconfig location. $KUBECONFIG may hold a colon-separated list;
+  # merging/lookup is implemented by the filesystem CredentialSource
+  # (IMPL-cluster-connections). Default mirrors kubectl.
+  kubeconfig-path: ${KUBECONFIG:${user.home}/.kube/config}
+  # REQ-206.1 — local-mode saved port-forward store (FileSavedPortForwardStore);
+  # hosted mode stores them owner-namespaced in the datasource instead.
+  portforwards-path: ${KUBEVIEW_PORTFORWARDS_PATH:${user.home}/.kubeview/portforwards.json}
+  # REQ-401.1/.2 — Prometheus metrics source. Per connected session the server
+  # auto-detects in-cluster Prometheus by probing a bounded candidate set
+  # (services prometheus-server/prometheus/kube-prometheus-stack-prometheus
+  # under namespaces monitoring/prometheus/default); a detected endpoint is
+  # queried through the API-server service-proxy path, so no credential
+  # material leaves the session client's normal auth (REQ-404 boundary).
+  # `urls.<context>` pins an explicit Prometheus base URL for that kubeconfig
+  # context — it always wins over auto-detection, and a configured-but-
+  # unreachable override reports unavailable rather than silently falling
+  # back. Context names containing dots need bracket notation:
+  #   kubeview.prometheus.urls[gke.p.europe.c1]=http://prometheus:9090
+  prometheus:
+    urls: {}

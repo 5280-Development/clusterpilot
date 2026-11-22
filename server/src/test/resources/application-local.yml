@@ -1,0 +1,23 @@
+# Test-local overrides. Replaces the main application-local.yml on the test
+# classpath (same name); keep server.address in sync.
+#
+# Pin kubeconfig discovery at a path that never exists so local-profile ITs are
+# deterministic regardless of whether the dev machine has a real kubeconfig.
+server:
+  address: 127.0.0.1
+
+spring:
+  autoconfigure:
+    # Keep in sync with src/main/resources/application-local.yml: the vault
+    # (JPA + datasource) is hosted-mode only.
+    exclude:
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+      - org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.jpa.JpaRepositoriesAutoConfiguration
+
+kubeview:
+  kubeconfig-path: /nonexistent/kubeview-test-kubeconfig
+  # Same determinism pin as kubeconfig-path: the saved-kubeconfigs dir merges
+  # into the local credential listing (REQ-305.2), so local-profile ITs must
+  # not pick up a developer's real ~/.kubeview/kubeconfigs.
+  kubeconfigs-path: /nonexistent/kubeview-test-kubeconfigs

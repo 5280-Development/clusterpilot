@@ -1,0 +1,1 @@
+import{w as n}from"./chunk-X3FRILRU.js";import{S as r,W as e}from"./chunk-DYKCBF22.js";var p=(()=>{let t=class t{constructor(i){this.http=i}list(i){return this.http.get(`/api/clusters/${encodeURIComponent(i)}/kinds`)}};t.\u0275fac=function(c){return new(c||t)(e(n))},t.\u0275prov=r({token:t,factory:t.\u0275fac,providedIn:"root"});let o=t;return o})();export{p as a};
