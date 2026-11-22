@@ -1,0 +1,172 @@
+import { useMemo, useState } from "react";
+import { useNavigate } from "react-router";
+import {
+  createColumnHelper,
+  flexRender,
+  getCoreRowModel,
+  getFilteredRowModel,
+  getSortedRowModel,
+  useReactTable,
+} from "@tanstack/react-table";
+import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { cn } from "@/lib/utils";
+import type { components } from "@/api/schema";
+
+type Row = components["schemas"]["Row"];
+type ColumnDef = components["schemas"]["ColumnDef"];
+type TableModel = components["schemas"]["TableModel"];
+
+const col = createColumnHelper<Row>();
+
+function cellSortValue(row: Row, key: string): string | number {
+  const cell = row.cells?.[key];
+  if (typeof cell?.value === "number") return cell.value;
+  return cell?.display ?? "";
+}
+
+function statusClass(display: string) {
+  const d = display.toLowerCase();
+  if (["running", "ready", "true", "active", "bound"].includes(d))
+    return "text-emerald-400";
+  if (["pending", "progressing", "warning"].includes(d)) return "text-amber-400";
+  if (["failed", "error", "crashloopbackoff", "false"].includes(d))
+    return "text-red-400";
+  return "";
+}
+
+interface Props {
+  model: TableModel;
+  kind: string;
+  onRowClick?: (row: Row) => void;
+}
+
+export function ResourceTable({ model, kind, onRowClick }: Props) {
+  const navigate = useNavigate();
+  const [filter, setFilter] = useState("");
+
+  const columns = useMemo(
+    () =>
+      (model.columns ?? []).map((c: ColumnDef) =>
+        col.accessor((r) => cellSortValue(r, c.key ?? ""), {
+          id: c.key ?? "",
+          header: c.label ?? c.key,
+          cell: (info) => {
+            const display =
+              info.row.original.cells?.[c.key ?? ""]?.display ??
+              String(info.getValue() ?? "");
+            return (
+              <span
+                className={cn(
+                  c.type === "status" && statusClass(display),
+                  c.type === "number" && "tabular-nums",
+                )}
+              >
+                {display}
+              </span>
+            );
+          },
+          sortingFn: "basic",
+        }),
+      ),
+    [model.columns],
+  );
+
+  // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table is not memoizable; upstream-known warning
+  const table = useReactTable({
+    data: model.rows ?? [],
+    columns,
+    state: { globalFilter: filter },
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
+    globalFilterFn: (row, _id, value) =>
+      Object.values(row.original.cells ?? {}).some((c) =>
+        (c?.display ?? "").toLowerCase().includes(String(value).toLowerCase()),
+      ) || (row.original.name ?? "").toLowerCase().includes(String(value).toLowerCase()),
+  });
+
+  return (
+    <div className="flex h-full flex-col">
+      <div className="flex items-center gap-2 px-3 py-2">
+        <Input
+          className="w-64"
+          placeholder="Filter…"
+          value={filter}
+          aria-label="filter rows"
+          onChange={(e) => setFilter(e.target.value)}
+        />
+        <span className="text-xs text-muted-foreground">
+          {table.getFilteredRowModel().rows.length} items
+        </span>
+      </div>
+      <div className="min-h-0 flex-1 overflow-auto">
+        <Table>
+          <TableHeader className="sticky top-0 bg-card">
+            {table.getHeaderGroups().map((hg) => (
+              <TableRow key={hg.id} className="hover:bg-transparent">
+                {hg.headers.map((h) => (
+                  <TableHead
+                    key={h.id}
+                    className="cursor-pointer select-none"
+                    onClick={h.column.getToggleSortingHandler()}
+                  >
+                    <span className="inline-flex items-center gap-1">
+                      {flexRender(h.column.columnDef.header, h.getContext())}
+                      {h.column.getIsSorted() === "asc" ? (
+                        <ArrowUp className="size-3" />
+                      ) : h.column.getIsSorted() === "desc" ? (
+                        <ArrowDown className="size-3" />
+                      ) : (
+                        <ArrowUpDown className="size-3 opacity-30" />
+                      )}
+                    </span>
+                  </TableHead>
+                ))}
+              </TableRow>
+            ))}
+          </TableHeader>
+          <TableBody>
+            {table.getRowModel().rows.map((r) => (
+              <TableRow
+                key={r.id}
+                className="h-7 cursor-pointer"
+                onClick={() =>
+                  onRowClick
+                    ? onRowClick(r.original)
+                    : navigate(
+                        `/r/${kind}/${r.original.namespace ?? "_all"}/${r.original.name}`,
+                      )
+                }
+              >
+                {r.getVisibleCells().map((c) => (
+                  <TableCell key={c.id} className="whitespace-nowrap">
+                    {flexRender(c.column.columnDef.cell, c.getContext())}
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))}
+            {table.getRowModel().rows.length === 0 && (
+              <TableRow>
+                <TableCell
+                  colSpan={columns.length}
+                  className="py-8 text-center text-muted-foreground"
+                >
+                  No {kind} match.
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </div>
+    </div>
+  );
+}

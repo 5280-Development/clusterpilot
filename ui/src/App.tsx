@@ -1,23 +1,22 @@
-import { BrowserRouter, Route, Routes, useSearchParams } from "react-router";
+import { BrowserRouter, Route, Routes } from "react-router";
 import { TopBar } from "@/components/shell/TopBar";
 import { Sidebar } from "@/components/shell/Sidebar";
 import { TabBar } from "@/components/shell/TabBar";
 import { KindPage } from "@/pages/KindPage";
-
-function SearchPage() {
-  const [params] = useSearchParams();
-  return (
-    <div className="p-4 text-sm">
-      Search results for &ldquo;{params.get("q")}&rdquo; — REQ-004.7 lands the
-      grouped results view.
-    </div>
-  );
-}
+import { SearchPage } from "@/pages/SearchPage";
 
 function EmptyPane() {
   return (
     <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
       Pick a kind in the sidebar to open a tab.
+    </div>
+  );
+}
+
+function DetailStub() {
+  return (
+    <div className="p-4 text-sm text-muted-foreground">
+      Detail view lands in REQ-005.
     </div>
   );
 }
@@ -34,6 +33,7 @@ export function AppRoutes() {
             <Routes>
               <Route path="/" element={<EmptyPane />} />
               <Route path="/k/:kind" element={<KindPage />} />
+              <Route path="/r/:kind/:namespace/:name" element={<DetailStub />} />
               <Route path="/search" element={<SearchPage />} />
             </Routes>
           </div>

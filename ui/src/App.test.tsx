@@ -18,15 +18,30 @@ function renderAt(path: string) {
   );
 }
 
+const PODS_TABLE = {
+  kind: "pods",
+  columns: [{ key: "name", label: "Name", type: "text", mandatory: true }],
+  rows: [
+    { name: "web-1", namespace: "default", cells: { name: { display: "web-1" } } },
+  ],
+};
+
 describe("tab-driven routing", () => {
   beforeEach(() => {
     useTabs.setState({ tabs: [], activeId: null });
     useShell.setState({ context: "minikube", namespace: null, globalFilter: "" });
     vi.stubGlobal(
       "fetch",
-      vi.fn(() =>
-        Promise.resolve(new Response(JSON.stringify([]), { status: 200 })),
-      ),
+      vi.fn((input: RequestInfo | URL) => {
+        const url = input instanceof Request ? input.url : String(input);
+        if (url.includes("/kinds/pods/table"))
+          return Promise.resolve(
+            new Response(JSON.stringify(PODS_TABLE), { status: 200 }),
+          );
+        return Promise.resolve(
+          new Response(JSON.stringify([]), { status: 200 }),
+        );
+      }),
     );
   });
 
@@ -35,7 +50,7 @@ describe("tab-driven routing", () => {
   it("deep link /k/:kind opens a tab and renders the list pane", async () => {
     renderAt("/k/pods");
 
-    expect(await screen.findByText(/pods list/i)).toBeInTheDocument();
+    expect(await screen.findByText("web-1")).toBeInTheDocument();
     expect(useTabs.getState().tabs[0]?.kind).toBe("pods");
     expect(useTabs.getState().activeId).toBe("pods");
   });
@@ -43,7 +58,7 @@ describe("tab-driven routing", () => {
   it("deep link with ns query scopes the tab", async () => {
     renderAt("/k/pods?ns=kube-system");
 
-    await screen.findByText(/pods list/i);
+    await screen.findByText("web-1");
     expect(useTabs.getState().tabs[0]?.namespace).toBe("kube-system");
   });
 });

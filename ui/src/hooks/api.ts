@@ -50,6 +50,43 @@ export function useKinds(context: string | null) {
   });
 }
 
+export function useKindTable(
+  context: string | null,
+  kind: string | undefined,
+  namespace?: string,
+) {
+  return useQuery({
+    queryKey: ["table", context, kind, namespace],
+    enabled: !!context && !!kind,
+    queryFn: async () => {
+      const { data, error } = await api.GET(
+        "/api/clusters/{context}/kinds/{kind}/table",
+        {
+          params: {
+            path: { context: context!, kind: kind! },
+            query: namespace ? { namespace } : {},
+          },
+        },
+      );
+      return unwrap(data, error);
+    },
+  });
+}
+
+export function useSearch(context: string | null, q: string) {
+  return useQuery({
+    queryKey: ["search", context, q],
+    enabled: !!context && q.length > 0,
+    queryFn: async () => {
+      const { data, error } = await api.GET(
+        "/api/clusters/{context}/search",
+        { params: { path: { context: context! }, query: { q } } },
+      );
+      return unwrap(data, error);
+    },
+  });
+}
+
 export function useNamespaces(context: string | null) {
   return useQuery({
     queryKey: ["namespaces", context],
