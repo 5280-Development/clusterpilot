@@ -87,6 +87,34 @@ export function useSearch(context: string | null, q: string) {
   });
 }
 
+export function useDetail(
+  context: string | null,
+  kind: string | undefined,
+  namespace: string | undefined,
+  name: string | undefined,
+) {
+  return useQuery({
+    queryKey: ["detail", context, kind, namespace, name],
+    enabled: !!context && !!kind && !!name,
+    queryFn: async () => {
+      const { data, error } = await api.GET(
+        "/api/clusters/{context}/kinds/{kind}/{namespace}/{name}/detail",
+        {
+          params: {
+            path: {
+              context: context!,
+              kind: kind!,
+              namespace: namespace ?? "_all",
+              name: name!,
+            },
+          },
+        },
+      );
+      return unwrap(data, error);
+    },
+  });
+}
+
 export function useNamespaces(context: string | null) {
   return useQuery({
     queryKey: ["namespaces", context],

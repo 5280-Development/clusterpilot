@@ -1,0 +1,213 @@
+import { useState } from "react";
+import { useParams } from "react-router";
+import { FileCode } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { YamlPane } from "@/components/detail/YamlPane";
+import { useDetail } from "@/hooks/api";
+import { useShell } from "@/stores/shell";
+import { cn } from "@/lib/utils";
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="mb-5">
+      <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+export function DetailPage() {
+  const { kind, namespace, name } = useParams<{
+    kind: string;
+    namespace: string;
+    name: string;
+  }>();
+  const context = useShell((s) => s.context);
+  const [yamlOpen, setYamlOpen] = useState(false);
+  const ns = namespace === "_all" ? undefined : namespace;
+  const { data: d, isLoading, error, refetch } = useDetail(context, kind, ns, name);
+
+  if (isLoading)
+    return <div className="p-4 text-sm text-muted-foreground">Loading…</div>;
+  if (error || !d)
+    return (
+      <div className="p-4 text-sm text-destructive">
+        Failed to load {name}.
+      </div>
+    );
+
+  return (
+    <div className="flex h-full">
+      <div className="min-w-0 flex-1 overflow-auto">
+        <header className="sticky top-0 z-10 border-b bg-card px-4 py-2">
+          <div className="flex items-center gap-3">
+            <div className="min-w-0">
+              <div className="flex items-baseline gap-2">
+                <h1 className="truncate text-base font-semibold">{d.name}</h1>
+                <span className="text-xs uppercase tracking-wide text-muted-foreground">
+                  {d.kindName ?? d.kind}
+                </span>
+              </div>
+              {d.namespace && (
+                <span className="text-xs text-muted-foreground">
+                  {d.namespace}
+                </span>
+              )}
+            </div>
+            <div className="ml-auto flex items-center gap-1">
+              <Button
+                variant={yamlOpen ? "secondary" : "outline"}
+                size="sm"
+                onClick={() => setYamlOpen((o) => !o)}
+              >
+                <FileCode className="size-3.5" />
+                YAML
+              </Button>
+            </div>
+          </div>
+        </header>
+
+        <div className="p-4 text-sm">
+          {d.overview && d.overview.length > 0 && (
+            <Section title="Overview">
+              <dl className="grid grid-cols-[10rem_1fr] gap-y-1">
+                {d.overview.map((f) => (
+                  <div key={f.key} className="contents">
+                    <dt className="text-muted-foreground">{f.label ?? f.key}</dt>
+                    <dd>{f.value?.display ?? "—"}</dd>
+                  </div>
+                ))}
+              </dl>
+            </Section>
+          )}
+
+          <Section title="Metadata">
+            {d.metadata?.creationTimestamp && (
+              <p className="mb-2 text-xs text-muted-foreground">
+                Created {d.metadata.creationTimestamp}
+              </p>
+            )}
+            {d.metadata?.labels && Object.keys(d.metadata.labels).length > 0 && (
+              <div className="mb-1 flex flex-wrap gap-1">
+                {Object.entries(d.metadata.labels).map(([k, v]) => (
+                  <span
+                    key={k}
+                    className="rounded bg-secondary px-1.5 py-0.5 text-xs"
+                  >
+                    {k}={v}
+                  </span>
+                ))}
+              </div>
+            )}
+            {d.metadata?.annotations &&
+              Object.keys(d.metadata.annotations).length > 0 && (
+                <div className="flex flex-wrap gap-1">
+                  {Object.entries(d.metadata.annotations).map(([k, v]) => (
+                    <span
+                      key={k}
+                      title={`${k}=${v}`}
+                      className="max-w-72 truncate rounded border px-1.5 py-0.5 text-xs text-muted-foreground"
+                    >
+                      {k}={v}
+                    </span>
+                  ))}
+                </div>
+              )}
+            {d.metadata?.ownerReferences &&
+              d.metadata.ownerReferences.length > 0 && (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Owner:{" "}
+                  {d.metadata.ownerReferences
+                    .map((o) => `${o.kind}/${o.name}`)
+                    .join(", ")}
+                </p>
+              )}
+          </Section>
+
+          {d.conditions && d.conditions.length > 0 && (
+            <Section title="Conditions">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Type</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Reason</TableHead>
+                    <TableHead>Message</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {d.conditions.map((c) => (
+                    <TableRow key={c.type}>
+                      <TableCell>{c.type}</TableCell>
+                      <TableCell
+                        className={cn(
+                          c.status === "True" ? "text-emerald-400" : "text-red-400",
+                        )}
+                      >
+                        {c.status}
+                      </TableCell>
+                      <TableCell>{c.reason || "—"}</TableCell>
+                      <TableCell className="max-w-96 truncate">
+                        {c.message || "—"}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </Section>
+          )}
+
+          {d.events && d.events.length > 0 && (
+            <Section title="Events">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Type</TableHead>
+                    <TableHead>Reason</TableHead>
+                    <TableHead>Message</TableHead>
+                    <TableHead>Count</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {d.events.map((e) => (
+                    <TableRow key={e.uid}>
+                      <TableCell>{e.type}</TableCell>
+                      <TableCell>{e.reason}</TableCell>
+                      <TableCell className="max-w-96 truncate">
+                        {e.message}
+                      </TableCell>
+                      <TableCell>{e.count}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </Section>
+          )}
+        </div>
+      </div>
+
+      {yamlOpen && d.yaml && (
+        <div className="w-1/2 min-w-80">
+          <YamlPane
+            context={context!}
+            kind={kind!}
+            namespace={ns ?? ""}
+            name={name!}
+            yaml={d.yaml}
+            onSaved={() => refetch()}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
