@@ -121,6 +121,11 @@ tasks.register('verify') {
     mustRunAfter 'test'
 }
 
+// `mvn verify` ran surefire + failsafe together — build should gate on both.
+tasks.named('check') {
+    dependsOn 'integrationTest'
+}
+
 // ---- Release packaging (was the maven `release` profile) --------------------
 // gradle -Prelease bootJar releasePackage → jlink runtime + jpackage installer.
 
