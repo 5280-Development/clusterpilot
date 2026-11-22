@@ -1,5 +1,6 @@
 package com.kubeview.log;
 
+import static com.kubeview.cluster.TestClusterSupport.shutdownQuietly;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -64,7 +65,7 @@ class WorkloadPodResolverTest {
   void tearDown() {
     session.close();
     client.close();
-    cluster.destroy();
+    shutdownQuietly(cluster);
   }
 
   // ---------------------------------------------------------------- fixtures

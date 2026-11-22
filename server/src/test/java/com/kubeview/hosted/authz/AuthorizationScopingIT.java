@@ -1,6 +1,7 @@
 package com.kubeview.hosted.authz;
 
 import static com.kubeview.cluster.TestClusterSupport.kubeconfigYaml;
+import static com.kubeview.cluster.TestClusterSupport.shutdownQuietly;
 import static com.kubeview.cluster.TestClusterSupport.startMockServer;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -135,7 +136,7 @@ class AuthorizationScopingIT {
     }
     for (KubernetesMockServer cluster : List.of(clusterA, clusterB, sharedCluster)) {
       try {
-        cluster.shutdown();
+        shutdownQuietly(cluster);
       } catch (RuntimeException ignored) {
       }
     }

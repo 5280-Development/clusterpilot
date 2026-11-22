@@ -1,6 +1,7 @@
 package com.kubeview.hosted.authz;
 
 import static com.kubeview.cluster.TestClusterSupport.await;
+import static com.kubeview.cluster.TestClusterSupport.shutdownQuietly;
 import static com.kubeview.cluster.TestClusterSupport.kubeconfigYaml;
 import static com.kubeview.cluster.TestClusterSupport.startMockServer;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -144,8 +145,8 @@ class Phase2EndpointScopingIT {
   static void stopAll() {
     clientA.close();
     clientB.close();
-    clusterA.shutdown();
-    clusterB.shutdown();
+    shutdownQuietly(clusterA);
+    shutdownQuietly(clusterB);
     if (oidc != null) {
       oidc.shutdown();
     }

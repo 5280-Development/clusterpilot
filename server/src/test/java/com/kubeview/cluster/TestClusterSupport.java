@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.TimeoutException;
 import java.util.function.BooleanSupplier;
 import org.assertj.core.api.Assertions;
 
@@ -90,6 +91,26 @@ public final class TestClusterSupport {
         return Optional.ofNullable(kubeconfigs.get(contextName));
       }
     };
+  }
+
+  /**
+   * Mock-server teardown tolerant of a slow Vert.x shutdown. {@code
+   * KubernetesMockServer.shutdown()/destroy()} awaits HTTP-server and Vertx
+   * close for 10 s each — a still-draining informer watch under suite load
+   * can push past that bound, failing the test from {@code @AfterEach} with
+   * {@code IllegalStateException} caused by {@code TimeoutException}. Only
+   * that timeout is tolerated; any other failure still propagates.
+   */
+  public static void shutdownQuietly(KubernetesMockServer server) {
+    try {
+      server.shutdown();
+    } catch (IllegalStateException e) {
+      if (!(e.getCause() instanceof TimeoutException)) {
+        throw e;
+      }
+      System.err.println(
+          "TestClusterSupport: tolerated slow Vert.x shutdown in mock-server teardown");
+    }
   }
 
   /** Poll {@code condition} until true or {@code timeout} elapses. */

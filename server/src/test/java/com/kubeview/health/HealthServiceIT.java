@@ -1,6 +1,7 @@
 package com.kubeview.health;
 
 import static com.kubeview.cluster.TestClusterSupport.await;
+import static com.kubeview.cluster.TestClusterSupport.shutdownQuietly;
 import static com.kubeview.cluster.TestClusterSupport.kubeconfigYaml;
 import static com.kubeview.cluster.TestClusterSupport.startMockServer;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -54,7 +55,7 @@ class HealthServiceIT {
 
   @AfterAll
   static void stopCluster() {
-    cluster.shutdown();
+    shutdownQuietly(cluster);
   }
 
   @TestConfiguration

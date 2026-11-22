@@ -1,5 +1,6 @@
 package com.kubeview.hosted.authz;
 
+import static com.kubeview.cluster.TestClusterSupport.shutdownQuietly;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -150,7 +151,7 @@ class Phase5EndpointScopingIT {
   @AfterAll
   static void stopAll() {
     clientA.close();
-    clusterA.destroy();
+    shutdownQuietly(clusterA);
     if (oidc != null) {
       oidc.shutdown();
     }

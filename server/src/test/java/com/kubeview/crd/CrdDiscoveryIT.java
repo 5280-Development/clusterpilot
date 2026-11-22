@@ -1,6 +1,7 @@
 package com.kubeview.crd;
 
 import static com.kubeview.cluster.TestClusterSupport.await;
+import static com.kubeview.cluster.TestClusterSupport.shutdownQuietly;
 import static com.kubeview.cluster.TestClusterSupport.sourceOf;
 import static com.kubeview.cluster.TestClusterSupport.startMockServer;
 import static com.kubeview.crd.CrdFixtures.widgetCr;
@@ -78,7 +79,7 @@ class CrdDiscoveryIT {
     discovery.destroy();
     manager.destroy();
     admin.close();
-    cluster.shutdown();
+    shutdownQuietly(cluster);
   }
 
   private void createCrd(CustomResourceDefinition crd) {

@@ -1,6 +1,7 @@
 package com.kubeview.cluster;
 
 import static com.kubeview.cluster.TestClusterSupport.await;
+import static com.kubeview.cluster.TestClusterSupport.shutdownQuietly;
 import static com.kubeview.cluster.TestClusterSupport.kubeconfigYaml;
 import static com.kubeview.cluster.TestClusterSupport.startMockServer;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -75,7 +76,7 @@ class ClusterSessionInformerIT {
   void tearDown() {
     session.close();
     adminClient.close();
-    server.shutdown();
+    shutdownQuietly(server);
   }
 
   private void drainRequests() {
@@ -397,7 +398,7 @@ class ClusterSessionInformerIT {
         flakySession.close();
       }
     } finally {
-      flaky.shutdown();
+      shutdownQuietly(flaky);
     }
   }
 

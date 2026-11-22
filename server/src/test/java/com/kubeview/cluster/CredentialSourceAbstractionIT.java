@@ -1,6 +1,7 @@
 package com.kubeview.cluster;
 
 import static com.kubeview.cluster.TestClusterSupport.await;
+import static com.kubeview.cluster.TestClusterSupport.shutdownQuietly;
 import static com.kubeview.cluster.TestClusterSupport.kubeconfigYaml;
 import static com.kubeview.cluster.TestClusterSupport.startMockServer;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -51,7 +52,7 @@ class CredentialSourceAbstractionIT {
   @AfterEach
   void tearDown() {
     managers.forEach(ClusterConnectionManager::destroy);
-    server.shutdown();
+    shutdownQuietly(server);
   }
 
   /** Filesystem leg — the real FileSystemCredentialSource over a kubeconfig file. */
