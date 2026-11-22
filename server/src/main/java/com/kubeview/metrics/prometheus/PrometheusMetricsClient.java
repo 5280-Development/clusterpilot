@@ -5,7 +5,7 @@ import com.kubeview.metrics.dto.UsageReport.Usage;
 import io.fabric8.kubernetes.client.KubernetesClient;
 import io.fabric8.kubernetes.client.http.HttpRequest;
 import io.fabric8.kubernetes.client.http.HttpResponse;
-import io.fabric8.kubernetes.client.utils.Serialization;
+import com.kubeview.json.KubeJson;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -96,7 +96,7 @@ public class PrometheusMetricsClient {
   private static final String NODE_MEMORY_QUERY =
       "node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes";
 
-  private static final JsonNode EMPTY = Serialization.jsonMapper().createArrayNode();
+  private static final JsonNode EMPTY = KubeJson.MAPPER.createArrayNode();
 
   /**
    * A resolved Prometheus endpoint — the resolver's output shape, consumed
@@ -331,7 +331,7 @@ public class PrometheusMetricsClient {
     }
     JsonNode root;
     try {
-      root = Serialization.jsonMapper().readTree(body);
+      root = KubeJson.MAPPER.readTree(body);
     } catch (Exception e) {
       throw new MetricsUnavailableException("Prometheus returned an unreadable response");
     }

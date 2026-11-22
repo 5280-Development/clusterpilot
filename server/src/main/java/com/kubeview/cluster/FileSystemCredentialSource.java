@@ -258,8 +258,8 @@ public class FileSystemCredentialSource implements CredentialSource {
       return List.of();
     }
     List<SavedRef> entries = new ArrayList<>();
-    root.fields()
-        .forEachRemaining(
+    root.properties()
+        .forEach(
             field -> {
               JsonNode node = field.getValue();
               if (node == null || !node.isArray()) {

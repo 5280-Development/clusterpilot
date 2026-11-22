@@ -16,9 +16,13 @@ import com.kubeview.pf.ServiceTargetResolver;
 import io.fabric8.kubernetes.api.model.Pod;
 import io.fabric8.kubernetes.api.model.PodBuilder;
 import io.fabric8.kubernetes.client.KubernetesClient;
+import io.fabric8.kubernetes.client.dsl.NonDeletingOperation;
 import io.fabric8.kubernetes.client.LocalPortForward;
+import io.fabric8.kubernetes.client.dsl.NonDeletingOperation;
 import io.fabric8.kubernetes.client.server.mock.KubernetesMixedDispatcher;
+import io.fabric8.kubernetes.client.dsl.NonDeletingOperation;
 import io.fabric8.kubernetes.client.server.mock.KubernetesMockServer;
+import io.fabric8.kubernetes.client.dsl.NonDeletingOperation;
 import io.fabric8.mockwebserver.Context;
 import io.fabric8.mockwebserver.MockWebServer;
 import java.io.IOException;
@@ -249,7 +253,7 @@ class Phase3MutationPolicyIT {
         .pods()
         .inNamespace(ns)
         .resource(pod(ns, name, Map.of("app", "web"), true))
-        .createOrReplace();
+        .createOr(NonDeletingOperation::patch);
   }
 
   private void awaitPodVisible(String context, String ns, String name) {

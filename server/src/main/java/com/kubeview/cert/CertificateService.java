@@ -14,7 +14,7 @@ import io.fabric8.kubernetes.client.KubernetesClient;
 import io.fabric8.kubernetes.client.KubernetesClientException;
 import io.fabric8.kubernetes.client.http.HttpRequest;
 import io.fabric8.kubernetes.client.http.HttpResponse;
-import io.fabric8.kubernetes.client.utils.Serialization;
+import com.kubeview.json.KubeJson;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -55,7 +55,7 @@ public class CertificateService {
   private static final String CSR_API = "apis/certificates.k8s.io/v1/certificatesigningrequests/";
 
   /** JSON for the merge-patch body and for echoing existing conditions. */
-  private static final ObjectMapper JSON = Serialization.jsonMapper();
+  private static final ObjectMapper JSON = KubeJson.MAPPER;
 
   /** Merge-patch content type — the only patch that survives a conditions list append. */
   private static final String MERGE_PATCH = "application/merge-patch+json";

@@ -6,7 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.kubeview.discovery.ExplainService.UnknownPathException;
 import com.kubeview.discovery.dto.ExplainNode;
-import io.fabric8.kubernetes.client.utils.Serialization;
+import com.kubeview.json.KubeJson;
 import java.io.IOException;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
 class ExplainServiceTest {
 
   private static JsonNode defs() throws IOException {
-    return Serialization.jsonMapper()
+    return KubeJson.MAPPER
         .readTree(
             """
             {

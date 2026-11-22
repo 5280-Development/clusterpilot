@@ -5,7 +5,7 @@ import com.kubeview.resource.dto.TableModel.CellValue;
 import com.kubeview.resource.dto.TableModel.ColumnDef;
 import io.fabric8.kubernetes.api.model.GenericKubernetesResource;
 import io.fabric8.kubernetes.api.model.apiextensions.v1.CustomResourceColumnDefinition;
-import io.fabric8.kubernetes.client.utils.Serialization;
+import com.kubeview.json.KubeJson;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -151,7 +151,7 @@ public final class PrinterColumns {
     if (pojo == null) {
       return null;
     }
-    return Serialization.jsonMapper().convertValue(pojo, Map.class);
+    return KubeJson.MAPPER.convertValue(pojo, Map.class);
   }
 
   // ---- cell typing ----------------------------------------------------------

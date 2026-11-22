@@ -13,6 +13,10 @@ java {
     }
 }
 
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs += ['-Xlint:deprecation']
+}
+
 ext {
     fabric8Version = '7.9.0'
     // -Pskip.ui=true is the default: skip the npm cycle; a pre-built

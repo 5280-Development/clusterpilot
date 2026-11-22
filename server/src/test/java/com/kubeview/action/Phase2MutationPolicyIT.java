@@ -19,8 +19,11 @@ import io.fabric8.kubernetes.api.model.ConfigMapBuilder;
 import io.fabric8.kubernetes.api.model.PodBuilder;
 import io.fabric8.kubernetes.api.model.apps.DeploymentBuilder;
 import io.fabric8.kubernetes.client.KubernetesClient;
+import io.fabric8.kubernetes.client.dsl.NonDeletingOperation;
 import io.fabric8.kubernetes.client.LocalPortForward;
+import io.fabric8.kubernetes.client.dsl.NonDeletingOperation;
 import io.fabric8.kubernetes.client.server.mock.KubernetesMockServer;
+import io.fabric8.kubernetes.client.dsl.NonDeletingOperation;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -212,7 +215,7 @@ class Phase2MutationPolicyIT {
                 .endContainer()
                 .endSpec()
                 .build())
-        .createOrReplace();
+        .createOr(NonDeletingOperation::patch);
     configMap("cm1", "ns", Map.of("k", "v"));
     configMap("cmk", "ns", Map.of("k", "v"));
     admin
@@ -243,7 +246,7 @@ class Phase2MutationPolicyIT {
                 .endTemplate()
                 .endSpec()
                 .build())
-        .createOrReplace();
+        .createOr(NonDeletingOperation::patch);
 
     // Per-invocation marker bookkeeping: an allowed leg leaves helm-ran-*
     // files, so denied legs must compare against a clean slate.
@@ -284,7 +287,7 @@ class Phase2MutationPolicyIT {
                 .endMetadata()
                 .withData(data)
                 .build())
-        .createOrReplace();
+        .createOr(NonDeletingOperation::patch);
   }
 
   // ---- the mutation matrix ---------------------------------------------------

@@ -255,8 +255,8 @@ public class HelmService {
     if (base.isObject() && override.isObject()) {
       ObjectNode merged = base.deepCopy();
       override
-          .fields()
-          .forEachRemaining(
+          .properties()
+          .forEach(
               e -> {
                 // Helm's CoalesceTables: an explicit null in the override
                 // deletes the key (the "disable a default block" idiom) —

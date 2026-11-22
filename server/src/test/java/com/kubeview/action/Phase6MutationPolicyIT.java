@@ -15,7 +15,9 @@ import io.fabric8.kubernetes.api.model.OwnerReference;
 import io.fabric8.kubernetes.api.model.OwnerReferenceBuilder;
 import io.fabric8.kubernetes.api.model.PodBuilder;
 import io.fabric8.kubernetes.client.KubernetesClient;
+import io.fabric8.kubernetes.client.dsl.NonDeletingOperation;
 import io.fabric8.kubernetes.client.server.mock.KubernetesMockServer;
+import io.fabric8.kubernetes.client.dsl.NonDeletingOperation;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Files;
@@ -237,7 +239,7 @@ class Phase6MutationPolicyIT {
                 .endMetadata()
                 .addToData("k", "v")
                 .build())
-        .createOrReplace();
+        .createOr(NonDeletingOperation::patch);
   }
 
   // ------------------------------------------------------------- api calls

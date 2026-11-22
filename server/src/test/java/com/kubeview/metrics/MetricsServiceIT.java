@@ -23,7 +23,7 @@ import io.fabric8.kubernetes.client.KubernetesClient;
 import io.fabric8.kubernetes.client.server.mock.KubernetesCrudDispatcher;
 import io.fabric8.kubernetes.client.server.mock.KubernetesMixedDispatcher;
 import io.fabric8.kubernetes.client.server.mock.KubernetesMockServer;
-import io.fabric8.kubernetes.client.utils.Serialization;
+import com.kubeview.json.KubeJson;
 import io.fabric8.mockwebserver.Context;
 import io.fabric8.mockwebserver.MockWebServer;
 import io.fabric8.mockwebserver.ServerRequest;
@@ -522,7 +522,7 @@ class MetricsServiceIT {
           .expect()
           .get()
           .withPath(path)
-          .andReturn(200, Serialization.jsonMapper().readTree(body))
+          .andReturn(200, KubeJson.MAPPER.readTree(body))
           .always();
     } catch (Exception e) {
       throw new AssertionError("could not stage canned JSON for " + path, e);

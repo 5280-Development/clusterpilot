@@ -15,7 +15,9 @@ import com.kubeview.hosted.MockOidcServer;
 import com.kubeview.watch.WsTestClient;
 import io.fabric8.kubernetes.api.model.ConfigMapBuilder;
 import io.fabric8.kubernetes.client.KubernetesClient;
+import io.fabric8.kubernetes.client.dsl.NonDeletingOperation;
 import io.fabric8.kubernetes.client.server.mock.KubernetesMockServer;
+import io.fabric8.kubernetes.client.dsl.NonDeletingOperation;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -305,7 +307,7 @@ class Phase2EndpointScopingIT {
               "kubectl.kubernetes.io/last-applied-configuration", lastAppliedJson)
           .endMetadata();
     }
-    client.configMaps().inNamespace(namespace).resource(builder.build()).createOrReplace();
+    client.configMaps().inNamespace(namespace).resource(builder.build()).createOr(NonDeletingOperation::patch);
   }
 
   private static void releaseSecret(
@@ -325,7 +327,7 @@ class Phase2EndpointScopingIT {
                 "image:\n  tag: 2.0\n",
                 "image:\n  tag: 1.0\n",
                 "manifest"))
-        .createOrReplace();
+        .createOr(NonDeletingOperation::patch);
   }
 
   /**

@@ -325,8 +325,8 @@ public class FileSavedKubeconfigStore implements SavedKubeconfigStore {
         return new LinkedHashMap<>();
       }
       Map<String, List<SavedKubeconfigEntry>> copy = new LinkedHashMap<>();
-      root.fields()
-          .forEachRemaining(
+      root.properties()
+          .forEach(
               field -> {
                 List<SavedKubeconfigEntry> entries = new ArrayList<>();
                 JsonNode node = field.getValue();

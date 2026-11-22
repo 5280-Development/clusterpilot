@@ -18,8 +18,11 @@ import com.kubeview.pf.dto.TunnelDescriptor;
 import io.fabric8.kubernetes.api.model.IntOrString;
 import io.fabric8.kubernetes.api.model.apps.DeploymentBuilder;
 import io.fabric8.kubernetes.client.KubernetesClient;
+import io.fabric8.kubernetes.client.dsl.NonDeletingOperation;
 import io.fabric8.kubernetes.client.LocalPortForward;
+import io.fabric8.kubernetes.client.dsl.NonDeletingOperation;
 import io.fabric8.kubernetes.client.server.mock.KubernetesMockServer;
+import io.fabric8.kubernetes.client.dsl.NonDeletingOperation;
 import java.io.IOException;
 import java.net.ConnectException;
 import java.net.InetAddress;
@@ -252,7 +255,7 @@ class SavedPortForwardsIT {
                 .endContainer()
                 .endSpec()
                 .build())
-        .createOrReplace(); // fixtures are shared across tests on one mock server
+        .createOr(NonDeletingOperation::patch); // fixtures are shared across tests on one mock server
   }
 
   private void createService(
@@ -274,7 +277,7 @@ class SavedPortForwardsIT {
                 .endPort()
                 .endSpec()
                 .build())
-        .createOrReplace();
+        .createOr(NonDeletingOperation::patch);
   }
 
   private void createDeployment(String ns, String name, Map<String, String> selector) {
@@ -294,7 +297,7 @@ class SavedPortForwardsIT {
                 .endSelector()
                 .endSpec()
                 .build())
-        .createOrReplace();
+        .createOr(NonDeletingOperation::patch);
   }
 
   private static void assertListenerOpen(int localPort) throws IOException {

@@ -265,8 +265,7 @@ public class YamlService {
     }
     if (live instanceof ObjectNode liveObj && submitted instanceof ObjectNode subObj) {
       ObjectNode patch = liveObj.objectNode();
-      for (Iterator<Map.Entry<String, JsonNode>> it = subObj.fields(); it.hasNext(); ) {
-        Map.Entry<String, JsonNode> e = it.next();
+      for (Map.Entry<String, JsonNode> e : subObj.properties()) {
         JsonNode liveVal = liveObj.get(e.getKey());
         if (liveVal == null) {
           patch.set(e.getKey(), e.getValue());

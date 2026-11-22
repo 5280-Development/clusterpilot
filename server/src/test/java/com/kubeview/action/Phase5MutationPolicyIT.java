@@ -12,8 +12,11 @@ import com.kubeview.cluster.model.ProtectionState;
 import com.sun.net.httpserver.HttpServer;
 import io.fabric8.kubernetes.api.model.ServiceBuilder;
 import io.fabric8.kubernetes.client.KubernetesClient;
+import io.fabric8.kubernetes.client.dsl.NonDeletingOperation;
 import io.fabric8.kubernetes.client.server.mock.KubernetesCrudDispatcher;
+import io.fabric8.kubernetes.client.dsl.NonDeletingOperation;
 import io.fabric8.kubernetes.client.server.mock.KubernetesMockServer;
+import io.fabric8.kubernetes.client.dsl.NonDeletingOperation;
 import io.fabric8.mockwebserver.Context;
 import io.fabric8.mockwebserver.MockWebServer;
 import io.fabric8.mockwebserver.http.Dispatcher;
@@ -487,7 +490,7 @@ class Phase5MutationPolicyIT {
                 .endMetadata()
                 .addToData("k", "v")
                 .build())
-        .createOrReplace();
+        .createOr(NonDeletingOperation::patch);
   }
 
   // ------------------------------------------------------------- scans

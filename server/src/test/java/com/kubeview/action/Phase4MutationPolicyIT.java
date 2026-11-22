@@ -11,7 +11,9 @@ import com.kubeview.cluster.model.ConnectRequest;
 import com.kubeview.cluster.model.ProtectionState;
 import io.fabric8.kubernetes.api.model.ConfigMapBuilder;
 import io.fabric8.kubernetes.client.KubernetesClient;
+import io.fabric8.kubernetes.client.dsl.NonDeletingOperation;
 import io.fabric8.kubernetes.client.server.mock.KubernetesMockServer;
+import io.fabric8.kubernetes.client.dsl.NonDeletingOperation;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -263,7 +265,7 @@ class Phase4MutationPolicyIT {
                 .endMetadata()
                 .addToData("k", "v")
                 .build())
-        .createOrReplace();
+        .createOr(NonDeletingOperation::patch);
   }
 
   // ------------------------------------------------------------- api calls

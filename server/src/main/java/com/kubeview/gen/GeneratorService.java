@@ -22,7 +22,7 @@ import io.fabric8.kubernetes.api.model.apps.ReplicaSet;
 import io.fabric8.kubernetes.api.model.apps.StatefulSet;
 import io.fabric8.kubernetes.client.KubernetesClient;
 import io.fabric8.kubernetes.client.KubernetesClientException;
-import io.fabric8.kubernetes.client.utils.Serialization;
+import com.kubeview.json.KubeJson;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -80,7 +80,7 @@ public class GeneratorService {
   private static final String APP_LABEL = "app";
 
   /** JSON for reading pod-template labels off arbitrary workload kinds. */
-  private static final ObjectMapper JSON = Serialization.jsonMapper();
+  private static final ObjectMapper JSON = KubeJson.MAPPER;
 
   private final ClusterConnectionManager connections;
   private final KindRegistry registry;
@@ -399,8 +399,8 @@ public class GeneratorService {
     Map<String, String> selector = new LinkedHashMap<>();
     if (labels.isObject()) {
       labels
-          .fields()
-          .forEachRemaining(
+          .properties()
+          .forEach(
               e -> {
                 if (e.getValue().isTextual()) {
                   selector.put(e.getKey(), e.getValue().asText());

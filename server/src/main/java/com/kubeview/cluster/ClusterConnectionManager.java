@@ -8,6 +8,7 @@ import com.kubeview.cluster.model.ProtectionState;
 import io.fabric8.kubernetes.client.Config;
 import io.fabric8.kubernetes.client.KubernetesClient;
 import io.fabric8.kubernetes.client.KubernetesClientBuilder;
+import io.fabric8.kubernetes.client.internal.KubeConfigUtils;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
@@ -369,8 +370,13 @@ public class ClusterConnectionManager implements DisposableBean {
   // ---- internals -----------------------------------------------------------
 
   private KubernetesClient buildClient(String context, byte[] kubeconfig) {
-    Config config =
-        Config.fromKubeconfig(context, new String(kubeconfig, StandardCharsets.UTF_8), null);
+    // Equivalent to Config.fromKubeconfig(context, file) without a file:
+    // parse + merge with context selection (no post-auto-configure).
+    Config config = Config.empty();
+    KubeConfigUtils.merge(
+        config,
+        context,
+        KubeConfigUtils.parseConfigFromString(new String(kubeconfig, StandardCharsets.UTF_8)));
     return new KubernetesClientBuilder().withConfig(config).build();
   }
 

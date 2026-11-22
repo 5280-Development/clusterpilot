@@ -18,8 +18,11 @@ import io.fabric8.kubernetes.api.model.ServiceBuilder;
 import io.fabric8.kubernetes.api.model.apps.DeploymentBuilder;
 import io.fabric8.kubernetes.api.model.discovery.v1.EndpointSliceBuilder;
 import io.fabric8.kubernetes.client.KubernetesClient;
+import io.fabric8.kubernetes.client.dsl.NonDeletingOperation;
 import io.fabric8.kubernetes.client.LocalPortForward;
+import io.fabric8.kubernetes.client.dsl.NonDeletingOperation;
 import io.fabric8.kubernetes.client.server.mock.KubernetesMockServer;
+import io.fabric8.kubernetes.client.dsl.NonDeletingOperation;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -134,7 +137,7 @@ class TunnelRetargetIT {
                 .endPort()
                 .endSpec()
                 .build())
-        .createOrReplace();
+        .createOr(NonDeletingOperation::patch);
   }
 
   private void createPod(String ns, String name, Map<String, String> labels, boolean ready) {
@@ -148,7 +151,7 @@ class TunnelRetargetIT {
         .pods()
         .inNamespace(ns)
         .resource(pod(ns, name, labels, ready, portName))
-        .createOrReplace();
+        .createOr(NonDeletingOperation::patch);
   }
 
   private static Pod pod(String ns, String name, Map<String, String> labels, boolean ready) {
@@ -219,7 +222,7 @@ class TunnelRetargetIT {
         .endpointSlices()
         .inNamespace(ns)
         .resource(builder.build())
-        .createOrReplace();
+        .createOr(NonDeletingOperation::patch);
   }
 
   private void putEndpoints(String ns, String svc, List<String> readyPods) {
@@ -243,7 +246,7 @@ class TunnelRetargetIT {
           .endAddress();
     }
     subset.addNewPort().withPort(9090).endPort().endSubset();
-    adminClient.endpoints().inNamespace(ns).resource(builder.build()).createOrReplace();
+    adminClient.endpoints().inNamespace(ns).resource(builder.build()).createOr(NonDeletingOperation::patch);
   }
 
   private void createDeployment(String ns, String name, Map<String, String> selector) {
@@ -263,7 +266,7 @@ class TunnelRetargetIT {
                 .endSelector()
                 .endSpec()
                 .build())
-        .createOrReplace();
+        .createOr(NonDeletingOperation::patch);
   }
 
   // ---- async assertions ---------------------------------------------------------

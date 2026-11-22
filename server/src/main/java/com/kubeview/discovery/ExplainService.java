@@ -13,7 +13,7 @@ import io.fabric8.kubernetes.client.KubernetesClient;
 import io.fabric8.kubernetes.client.KubernetesClientException;
 import io.fabric8.kubernetes.client.http.HttpRequest;
 import io.fabric8.kubernetes.client.http.HttpResponse;
-import io.fabric8.kubernetes.client.utils.Serialization;
+import com.kubeview.json.KubeJson;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -131,7 +131,7 @@ public class ExplainService {
           "GET " + url + " returned HTTP " + response.code(), response.code(), null);
     }
     try {
-      return Serialization.jsonMapper().readTree(response.body());
+      return KubeJson.MAPPER.readTree(response.body());
     } catch (IOException e) {
       throw new KubernetesClientException("invalid OpenAPI document from " + url, e);
     }
@@ -154,9 +154,7 @@ public class ExplainService {
           def.rdc() != null ? def.rdc().getGroup() : HasMetadata.getGroup(def.type());
       String version =
           def.rdc() != null ? def.rdc().getVersion() : HasMetadata.getVersion(def.type());
-      Iterator<Map.Entry<String, JsonNode>> it = definitions.fields();
-      while (it.hasNext()) {
-        Map.Entry<String, JsonNode> entry = it.next();
+      for (Map.Entry<String, JsonNode> entry : definitions.properties()) {
         if (hasGvk(entry.getValue(), group, version, def.kindName())) {
           return Optional.of(entry.getKey());
         }
@@ -186,9 +184,7 @@ public class ExplainService {
     if (name == null) {
       return Optional.empty();
     }
-    Iterator<Map.Entry<String, JsonNode>> it = definitions.fields();
-    while (it.hasNext()) {
-      Map.Entry<String, JsonNode> entry = it.next();
+    for (Map.Entry<String, JsonNode> entry : definitions.properties()) {
       String key = entry.getKey();
       if (key.substring(key.lastIndexOf('.') + 1).equalsIgnoreCase(name)) {
         return Optional.of(key);
@@ -251,8 +247,8 @@ public class ExplainService {
       if (props.isObject()) {
         List<ExplainNode> children = new ArrayList<>();
         Set<String> childVisited = next;
-        props.fields()
-            .forEachRemaining(
+        props.properties()
+            .forEach(
                 e -> children.add(toTree(e.getKey(), e.getValue(), definitions, childVisited)));
         fields = List.copyOf(children);
       }

@@ -14,7 +14,7 @@ import com.kubeview.resource.KindRegistry;
 import io.fabric8.kubernetes.client.KubernetesClient;
 import io.fabric8.kubernetes.client.server.mock.KubernetesMixedDispatcher;
 import io.fabric8.kubernetes.client.server.mock.KubernetesMockServer;
-import io.fabric8.kubernetes.client.utils.Serialization;
+import com.kubeview.json.KubeJson;
 import io.fabric8.mockwebserver.Context;
 import io.fabric8.mockwebserver.MockWebServer;
 import io.fabric8.mockwebserver.ServerRequest;
@@ -122,7 +122,7 @@ class ExplainControllerIT {
         .expect()
         .get()
         .withPath("/openapi/v2")
-        .andReturn(200, Serialization.jsonMapper().readTree(OPENAPI_DOC))
+        .andReturn(200, KubeJson.MAPPER.readTree(OPENAPI_DOC))
         .always();
     broken
         .expect()

@@ -13,8 +13,11 @@ import com.kubeview.watch.WsTestClient;
 import io.fabric8.kubernetes.api.model.Pod;
 import io.fabric8.kubernetes.api.model.PodBuilder;
 import io.fabric8.kubernetes.client.KubernetesClient;
+import io.fabric8.kubernetes.client.dsl.NonDeletingOperation;
 import io.fabric8.kubernetes.client.server.mock.KubernetesMixedDispatcher;
+import io.fabric8.kubernetes.client.dsl.NonDeletingOperation;
 import io.fabric8.kubernetes.client.server.mock.KubernetesMockServer;
+import io.fabric8.kubernetes.client.dsl.NonDeletingOperation;
 import io.fabric8.mockwebserver.Context;
 import io.fabric8.mockwebserver.MockWebServer;
 import java.io.IOException;
@@ -302,7 +305,7 @@ class Phase3EndpointScopingIT {
     status.setConditions(List.of(condition));
     status.setPhase("Running");
     pod.setStatus(status);
-    clientA.pods().inNamespace(ns).resource(pod).createOrReplace();
+    clientA.pods().inNamespace(ns).resource(pod).createOr(NonDeletingOperation::patch);
   }
 
   /** The histogram's non-follow log path for one pod (LogHistogramIT ordering). */

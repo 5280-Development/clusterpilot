@@ -14,7 +14,7 @@ import io.fabric8.kubernetes.client.KubernetesClientException;
 import io.fabric8.kubernetes.client.dsl.PodResource;
 import io.fabric8.kubernetes.client.dsl.base.PatchContext;
 import io.fabric8.kubernetes.client.dsl.base.PatchType;
-import io.fabric8.kubernetes.client.utils.Serialization;
+import com.kubeview.json.KubeJson;
 import java.security.SecureRandom;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -42,7 +42,7 @@ import org.springframework.stereotype.Service;
 public class DebugContainerService {
 
   /** JSON for the patch body and for serializing existing ephemeral containers. */
-  private static final ObjectMapper JSON = Serialization.jsonMapper();
+  private static final ObjectMapper JSON = KubeJson.MAPPER;
 
   /** kubectl's auto-name prefix for injected debug containers. */
   static final String NAME_PREFIX = "debugger-";

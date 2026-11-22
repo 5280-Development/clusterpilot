@@ -13,6 +13,7 @@ import io.fabric8.kubernetes.api.model.ConfigMap;
 import io.fabric8.kubernetes.api.model.ConfigMapBuilder;
 import io.fabric8.kubernetes.api.model.GenericKubernetesResource;
 import io.fabric8.kubernetes.client.Config;
+import io.fabric8.kubernetes.client.internal.KubeConfigUtils;
 import io.fabric8.kubernetes.client.KubernetesClient;
 import io.fabric8.kubernetes.client.KubernetesClientBuilder;
 import io.fabric8.kubernetes.client.dsl.base.ResourceDefinitionContext;
@@ -268,11 +269,7 @@ class ClusterSessionInformerIT {
 
     KubernetesClient hungClient =
         new KubernetesClientBuilder()
-            .withConfig(
-                Config.fromKubeconfig(
-                    "hung",
-                    kubeconfigYaml("hung", "http://127.0.0.1:" + blackHole.getLocalPort()),
-                    null))
+            .withConfig(configFromKubeconfig("hung", "http://127.0.0.1:" + blackHole.getLocalPort()))
             .build();
     ClusterSession hung = new ClusterSession("hung", ProtectionState.OPEN, hungClient);
     try {
@@ -433,5 +430,12 @@ class ClusterSessionInformerIT {
     } finally {
       fresh.close();
     }
+  }
+
+  private static Config configFromKubeconfig(String context, String server) {
+    Config config = Config.empty();
+    KubeConfigUtils.merge(config, context, KubeConfigUtils.parseConfigFromString(
+        kubeconfigYaml(context, server)));
+    return config;
   }
 }

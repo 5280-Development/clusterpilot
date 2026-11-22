@@ -2,6 +2,7 @@ package com.kubeview.api;
 
 import java.util.Map;
 import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.stereotype.Service;
 
 /**
@@ -23,7 +24,7 @@ public class CapabilitiesService {
 
   /** Server mode plus the profile-derived feature map. */
   public Capabilities capabilities() {
-    boolean hosted = environment.acceptsProfiles("hosted");
+    boolean hosted = environment.acceptsProfiles(Profiles.of("hosted"));
     return new Capabilities(
         hosted ? "hosted" : "local", Map.of("portForwarding", !hosted));
   }
