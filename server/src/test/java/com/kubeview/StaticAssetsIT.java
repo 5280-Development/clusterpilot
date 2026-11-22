@@ -44,7 +44,7 @@ class StaticAssetsIT {
 
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
     assertThat(response.getHeaders().getContentType().toString()).contains("text/html");
-    assertThat(response.getBody()).contains("<app-root>");
+    assertThat(response.getBody()).contains("<div id=\"root\">");
   }
 
   @Test

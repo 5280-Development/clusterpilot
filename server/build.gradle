@@ -19,8 +19,8 @@ tasks.withType(JavaCompile).configureEach {
 
 ext {
     fabric8Version = '7.9.0'
-    // -Pskip.ui=true is the default: skip the npm cycle; a pre-built
-    // ../ui/dist/browser is still copied into the jar (see processResources).
+    // -Pskip.ui=true is the default: skip the npm cycle; a committed
+    // ../ui/dist (Vite layout) is still copied into the jar (see processResources).
     skipUi = (findProperty('kubeview.skip.ui') ?: 'true').toBoolean()
 }
 
@@ -50,11 +50,11 @@ dependencies {
 
 // ---- Embedded UI ------------------------------------------------------------
 // `npm ci` + `npm run build` in ../ui (skipped by default — see skipUi), then
-// the Angular bundle is copied into the jar's static assets. A pre-built
+// the Vite bundle is copied into the jar's static assets. A committed
 // ui/dist keeps SPA/static-asset tests working without node.
 
 def uiDir = rootProject.file('ui')
-def uiDist = new File(uiDir, 'dist/browser')
+def uiDist = new File(uiDir, 'dist')
 
 tasks.register('uiNpmCi', Exec) {
     onlyIf { !skipUi }
@@ -69,11 +69,31 @@ tasks.register('uiNpmBuild', Exec) {
     dependsOn 'uiNpmCi'
 }
 
+tasks.register('uiNpmTest', Exec) {
+    description = 'Runs the UI vitest suite (npm run test).'
+    group = 'verification'
+    onlyIf { !skipUi }
+    workingDir uiDir
+    commandLine 'npm', 'run', 'test'
+}
+
 processResources {
     dependsOn 'uiNpmBuild'
     from(uiDist) {
         into 'static'
     }
+}
+
+// Boots the built jar, fetches /v3/api-docs, writes ../ui/openapi.json —
+// the committed generator input for the UI's typed API client.
+tasks.register('exportOpenApiSpec', Exec) {
+    description = 'Exports /v3/api-docs to ui/openapi.json (spec-as-contract).'
+    group = 'documentation'
+    dependsOn 'bootJar'
+    workingDir rootProject.projectDir
+    commandLine 'bash', 'scripts/export-openapi.sh',
+        layout.buildDirectory.file('libs/kubeview.jar').get().asFile.absolutePath,
+        uiDir.absolutePath
 }
 
 // ---- Artifacts --------------------------------------------------------------
@@ -122,8 +142,10 @@ tasks.register('verify') {
 }
 
 // `mvn verify` ran surefire + failsafe together — build should gate on both.
+// UI vitest suite gates too when the UI build is enabled (-Pkubeview.skip.ui=false).
 tasks.named('check') {
     dependsOn 'integrationTest'
+    dependsOn 'uiNpmTest'
 }
 
 // ---- Release packaging (was the maven `release` profile) --------------------

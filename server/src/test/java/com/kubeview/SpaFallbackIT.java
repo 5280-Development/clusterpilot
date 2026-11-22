@@ -35,7 +35,7 @@ class SpaFallbackIT {
 
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
     assertThat(response.getHeaders().getContentType().toString()).contains("text/html");
-    assertThat(response.getBody()).contains("<app-root>");
+    assertThat(response.getBody()).contains("<div id=\"root\">");
   }
 
   @Test
@@ -91,7 +91,7 @@ class SpaFallbackIT {
     assertThat(health.getStatusCode()).isEqualTo(HttpStatus.OK);
     assertThat(health.getHeaders().getContentType().toString()).contains("application/json");
     assertThat(health.getBody()).contains("\"status\":\"UP\"");
-    assertThat(health.getBody()).doesNotContain("<app-root>");
+    assertThat(health.getBody()).doesNotContain("<div id=\"root\">");
   }
 
   @Test
@@ -101,6 +101,6 @@ class SpaFallbackIT {
 
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     assertThat(response.getBody() == null ? "" : response.getBody())
-        .doesNotContain("<app-root>");
+        .doesNotContain("<div id=\"root\">");
   }
 }
