@@ -62,7 +62,7 @@
 #   KUBEVIEW_PROBE_DIR             probe leg directory (scripts/probes)
 #   KUBEVIEW_CHECK_CONTEXT         kubeconfig context (docker-desktop)
 #   KUBEVIEW_CHECK_JAR             explicit jar path (newest
-#                                  server/target/*.jar, else mvn package)
+#                                  server/build/libs/*.jar, else gradlew bootJar)
 #   KUBEVIEW_CHECK_HEALTH_TIMEOUT  seconds to wait for health 200 (60)
 #   KUBEVIEW_CHECK_EXIT_TIMEOUT    seconds to wait for exit after SIGTERM (30)
 #   KUBEVIEW_CHECK_CONTEXT_TIMEOUT seconds for the kubectl /readyz probe (5)

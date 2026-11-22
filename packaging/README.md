@@ -13,7 +13,7 @@ scripts/release-build.sh            # picks the native installer type for your O
 scripts/release-build.sh pkg        # or pass a jpackage --type explicitly
 ```
 
-Output lands in `server/target/dist/` as
+Output lands in `server/build/dist/` as
 `kubeview-<version>-<os>-<arch>.<ext>` — e.g.
 `kubeview-0.0.1-SNAPSHOT-macos-arm64.dmg`.
 
@@ -57,7 +57,7 @@ all `skipped` and still exits `0`. Per-target jpackage type overrides:
 `KUBEVIEW_TYPE_<TARGET>=<type>` (e.g. `KUBEVIEW_TYPE_MACOS_ARM64=pkg`,
 `KUBEVIEW_TYPE_WINDOWS=msi` — or `=app-image` for a launchable directory
 artifact). Build/smoke logs land in
-`server/target/release-logs/<target>[-smoke].log`.
+`server/build/release-logs/<target>[-smoke].log`.
 
 Per-cell builds are deliberately unbounded (maven + jpackage times vary
 wildly by host): a wedged bundler — the headless-dmg Finder hang above — will
@@ -80,7 +80,7 @@ Then:
 ### Artifact smoke check (`scripts/smoke-check.sh`)
 
 ```bash
-scripts/smoke-check.sh server/target/dist/kubeview-<version>-<os>-<arch>.<ext>
+scripts/smoke-check.sh server/build/dist/kubeview-<version>-<os>-<arch>.<ext>
 ```
 
 Installs/extracts the artifact to a temp dir (`.dmg` via `hdiutil`, `.pkg`
@@ -99,17 +99,17 @@ exit 2 to `built (smoke unsupported: …)`, never `failed`). Tunables:
 
 ## How it works (`server/pom.xml`, `release` profile)
 
-Activated only via `mvn -Prelease` — never part of the normal build.
+Run only via `./gradlew -Prelease :server:releasePackage` — never part of the normal build.
 
 1. `prepare-package`: a second `jar` goal writes the **thin** `kubeview.jar`
-   (classes + embedded UI static assets) to `target/package-input/`, and
+   (classes + embedded UI static assets) to `build/package-input/`, and
    `dependency:copy-dependencies` stages all runtime jars beside it. The Boot
    fat jar is deliberately *not* used — it is not a flat classpath; the thin
    jar + deps layout is what makes `--main-class` a working entry point.
 2. `package`: `jlink` builds a trimmed runtime from a curated module list
-   (`kubeview.release.modules`) into `target/jlink-runtime/`.
+   (`kubeview.release.modules`) into `build/jlink-runtime/`.
 3. `package`: `jpackage` assembles the installer
-   (`--runtime-image` = the trimmed JRE) into `target/dist/`.
+   (`--runtime-image` = the trimmed JRE) into `build/dist/`.
 4. `scripts/release-build.sh` renames the artifact to carry
    version + OS + arch.
 
@@ -122,13 +122,13 @@ Activated only via `mvn -Prelease` — never part of the normal build.
 | `kubeview.release.app-version` | `${project.version}` | Installer version; numeric `a.b.c` on macOS/Windows — the script strips `-SNAPSHOT` suffixes and any leading `0.` components (macOS bundlers reject them: `0.0.1` → `1`). The artifact **filename** always carries the true project version. |
 | `kubeview.release.modules` | curated Spring Boot list | jlink `--add-modules`. |
 | `kubeview.release.jdk.home` | `${java.home}` | JDK supplying `jlink`/`jpackage`. |
-| `kubeview.release.{input,runtime,dist}.dir` | `target/…` | Staging dirs. |
+| `kubeview.release.{input,runtime,dist}.dir` | `build/…` | Staging dirs. |
 
-Bare Maven equivalent of the script (mind `--type` and `app-version` yourself):
+Bare Gradle equivalent of the script (mind `--type` and `app-version` yourself):
 
 ```bash
-mvn -f server/pom.xml -Prelease package \
-  -Dkubeview.release.type=deb -Dkubeview.release.app-version=0.0.1
+./gradlew -Prelease :server:releasePackage \
+  -Pkubeview.release.type=deb -Pkubeview.release.app-version=0.0.1
 ```
 
 ## Signing & notarization — out of scope (ConOps §4)

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # REQ-403.1 (ConOps D3) — one-command KubeView release build.
 #
-# Runs `mvn -Prelease package` on server/ which:
+# Runs `./gradlew -Prelease :server:releasePackage` which:
 #   1. builds kubeview.jar (fat jar, embedded UI),
-#   2. stages a thin jar + flat runtime deps into target/package-input/,
-#   3. jlinks a trimmed runtime into target/jlink-runtime/,
-#   4. invokes jpackage into target/dist/,
+#   2. stages the jar + flat runtime deps into build/package-input/,
+#   3. jlinks a trimmed runtime into build/jlink-runtime/,
+#   4. invokes jpackage into build/dist/,
 # then renames the produced installer to
 #   kubeview-<version>-<os>-<arch>.<ext>
 # so every artifact carries version + architecture in its name.
@@ -18,7 +18,7 @@
 #
 # Env overrides:
 #   JAVA_HOME            JDK with jlink/jpackage (default: ~/.sdkman/candidates/java/current)
-#   MVN                  maven executable (default: mvn)
+#   GRADLEW              gradle executable (default: $ROOT_DIR/gradlew)
 #   KUBEVIEW_MAIN_CLASS  packaged entry point (default: com.kubeview.launcher.DesktopLauncher,
 #                        REQ-403.2 — resolves the port, boots KubeviewApplication, opens
 #                        the UI in the default browser; override to package the plain
@@ -36,8 +36,8 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SERVER_POM="$ROOT_DIR/server/pom.xml"
-DIST_DIR="$ROOT_DIR/server/target/dist"
+SERVER_BUILD="$ROOT_DIR/server/build.gradle"
+DIST_DIR="$ROOT_DIR/server/build/dist"
 
 # Prefer the project's toolchain JDK 21 when present (keeps the bundled runtime
 # on the same major as java.version); fall back to sdkman 'current' otherwise.
@@ -49,7 +49,7 @@ if [[ -z "${JAVA_HOME:-}" ]]; then
   fi
 fi
 export JAVA_HOME
-MVN="${MVN:-mvn}"
+GRADLEW="${GRADLEW:-$ROOT_DIR/gradlew}"
 
 if [[ ! -x "$JAVA_HOME/bin/jpackage" || ! -x "$JAVA_HOME/bin/jlink" ]]; then
   echo "release-build: JAVA_HOME ($JAVA_HOME) has no jpackage/jlink — point it at a full JDK 21+." >&2
@@ -76,10 +76,9 @@ SKIP_UI="${KUBEVIEW_SKIP_UI:-false}"
 SKIP_TESTS="${KUBEVIEW_SKIP_TESTS:-false}"
 
 # --- resolve project version --------------------------------------------------
-VERSION="$("$MVN" -B -q -f "$SERVER_POM" help:evaluate \
-            -Dexpression=project.version -DforceStdout 2>/dev/null | tail -1)"
+VERSION="$(sed -n "s/^version = '\(.*\)'/\1/p" "$SERVER_BUILD" | head -1)"
 if [[ -z "$VERSION" ]]; then
-  echo "release-build: could not resolve project.version from $SERVER_POM" >&2
+  echo "release-build: could not resolve version from $SERVER_BUILD" >&2
   exit 1
 fi
 # Installers on macOS/Windows want a numeric a.b.c — strip any -SNAPSHOT/-rc suffix.
@@ -94,14 +93,17 @@ echo "release-build: version=$VERSION app-version=$APP_VERSION os=$OS_TAG arch=$
 mkdir -p "$DIST_DIR"
 MARKER="$(mktemp)"
 
-"$MVN" -B -f "$SERVER_POM" -Prelease package \
-  -Dkubeview.skip.ui="$SKIP_UI" \
-  -Dkubeview.skip.ui.copy="$SKIP_UI" \
-  -DskipTests="$SKIP_TESTS" \
-  -Dkubeview.release.jdk.home="$JAVA_HOME" \
-  -Dkubeview.release.type="$RELEASE_TYPE" \
-  -Dkubeview.release.main-class="$MAIN_CLASS" \
-  -Dkubeview.release.app-version="$APP_VERSION"
+GRADLE_ARGS=(
+  -Prelease
+  "-Pkubeview.skip.ui=$SKIP_UI"
+  "-Pkubeview.release.jdk.home=$JAVA_HOME"
+  "-Pkubeview.release.type=$RELEASE_TYPE"
+  "-Pkubeview.release.main-class=$MAIN_CLASS"
+  "-Pkubeview.release.app-version=$APP_VERSION"
+)
+[[ "$SKIP_TESTS" == "true" ]] && GRADLE_ARGS+=(-x test)
+
+"$GRADLEW" -p "$ROOT_DIR" "${GRADLE_ARGS[@]}" :server:releasePackage
 
 # --- normalize artifact name --------------------------------------------------
 ARTIFACT="$(find "$DIST_DIR" -maxdepth 1 -type f -newer "$MARKER" \

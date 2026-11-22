@@ -30,17 +30,16 @@
 #   KUBEVIEW_TYPE_<TARGET>=<type>    per-target jpackage type override, e.g.
 #                                  KUBEVIEW_TYPE_MACOS_ARM64=pkg (README's
 #                                  headless-dmg caveat) or =msi on Windows
-#   (plus every scripts/release-build.sh env var — JAVA_HOME, MVN,
+#   (plus every scripts/release-build.sh env var — JAVA_HOME, GRADLEW,
 #    KUBEVIEW_SKIP_UI, … — passed straight through)
 #
-# Per-target logs: server/target/release-logs/<target>.log (+ -smoke.log).
+# Per-target logs: server/build/release-logs/<target>.log (+ -smoke.log).
 
 set -uo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-DIST_DIR="$ROOT_DIR/server/target/dist"
-LOG_DIR="$ROOT_DIR/server/target/release-logs"
-MVN="${MVN:-mvn}"
+DIST_DIR="$ROOT_DIR/server/build/dist"
+LOG_DIR="$ROOT_DIR/server/build/release-logs"
 SKIP_SMOKE="${KUBEVIEW_SKIP_SMOKE:-false}"
 
 log() { echo "release-matrix: $*"; }
@@ -73,9 +72,8 @@ mkdir -p "$DIST_DIR" "$LOG_DIR"
 
 # Project version — needed to name the AppImage artifacts the matrix
 # assembles itself (installer artifacts are named by release-build.sh).
-VERSION="$("$MVN" -B -q -f "$ROOT_DIR/server/pom.xml" help:evaluate \
-            -Dexpression=project.version -DforceStdout 2>/dev/null | tail -1)"
-[[ -n "$VERSION" ]] || log "warning: could not resolve project.version — AppImage naming will use 'unknown'"
+VERSION="$(sed -n "s/^version = '\(.*\)'/\1/p" "$ROOT_DIR/server/build.gradle" | head -1)"
+[[ -n "$VERSION" ]] || log "warning: could not resolve project version — AppImage naming will use 'unknown'"
 
 T_NAME=(); T_STATUS=(); T_DETAIL=()
 record() {

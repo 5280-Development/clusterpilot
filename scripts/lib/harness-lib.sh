@@ -11,8 +11,8 @@
 #   harness_list_contexts                    echoes kubeconfig contexts (1/line)
 #   harness_context_ready <ctx> [secs]       bounded `kubectl get --raw=/readyz`
 #   harness_find_jar                         echoes the jar path, building it
-#                                            via Maven when server/target is
-#                                            empty (KUBEVIEW_CHECK_JAR wins)
+#                                            via Gradle when server/build/libs
+#                                            is empty (KUBEVIEW_CHECK_JAR wins)
 #   harness_launch_jar <jar> <port> <log>    `java -jar` local mode, PORT=<port>;
 #                                            pid lands in $HARNESS_PID
 #   harness_jar_running                      zombie-aware liveness of HARNESS_PID
@@ -24,8 +24,9 @@
 #   harness_tail_log <file> [prefix] [lines] indented log tail to stderr
 #
 # Env consumed:
-#   KUBEVIEW_CHECK_JAR   explicit jar path (skips glob + Maven fallback)
-#   MVN                  maven binary for the build fallback (default mvn)
+#   KUBEVIEW_CHECK_JAR   explicit jar path (skips glob + Gradle fallback)
+#   GRADLEW              gradle executable for the build fallback
+#                        (default $HARNESS_ROOT/gradlew)
 
 # Self-locating repo root (scripts/lib -> repo root).
 HARNESS_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -60,8 +61,8 @@ harness_context_ready() {
 # --- jar location / build ---------------------------------------------------------
 
 _harness_newest_jar() {
-  find "$HARNESS_ROOT/server/target" -maxdepth 1 -type f -name '*.jar' \
-    ! -name 'original-*' ! -name '*-sources.jar' ! -name '*-javadoc.jar' \
+  find "$HARNESS_ROOT/server/build/libs" -maxdepth 1 -type f -name '*.jar' \
+    ! -name '*-plain.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' \
     -exec ls -t {} + 2>/dev/null | head -1 || true
 }
 
@@ -77,13 +78,12 @@ harness_find_jar() {
   local jar
   jar="$(_harness_newest_jar)"
   if [[ -z "$jar" ]]; then
-    harness_log "no server/target/*.jar — building (mvn -DskipTests -Dkubeview.skip.ui=true package)"
-    "${MVN:-mvn}" -B -q -f "$HARNESS_ROOT/pom.xml" \
-      -DskipTests -Dkubeview.skip.ui=true package >&2 \
-      || { harness_log "maven package failed"; return 1; }
+    harness_log "no server/build/libs/*.jar — building (gradlew :server:bootJar -x test)"
+    (cd "$HARNESS_ROOT" && "${GRADLEW:-./gradlew}" -q :server:bootJar -x test) >&2 \
+      || { harness_log "gradle build failed"; return 1; }
     jar="$(_harness_newest_jar)"
   fi
-  [[ -n "$jar" ]] || { harness_log "maven package produced no server/target/*.jar"; return 1; }
+  [[ -n "$jar" ]] || { harness_log "gradle build produced no server/build/libs/*.jar"; return 1; }
   echo "$jar"
 }
 

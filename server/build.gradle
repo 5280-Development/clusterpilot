@@ -1,0 +1,165 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '3.5.7'
+    id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'com.kubeview'
+version = '0.0.1-SNAPSHOT'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+ext {
+    fabric8Version = '7.9.0'
+    // -Pskip.ui=true is the default: skip the npm cycle; a pre-built
+    // ../ui/dist/browser is still copied into the jar (see processResources).
+    skipUi = (findProperty('kubeview.skip.ui') ?: 'true').toBoolean()
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-websocket'
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.10.0'
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.springframework.boot:spring-boot-starter-oauth2-client'
+    implementation 'org.springframework.boot:spring-boot-starter-oauth2-resource-server'
+    implementation "io.fabric8:kubernetes-client:${fabric8Version}"
+    implementation 'com.fasterxml.jackson.dataformat:jackson-dataformat-yaml'
+
+    runtimeOnly 'com.h2database:h2'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.springframework.security:spring-security-test'
+    testImplementation 'org.assertj:assertj-core'
+    testImplementation "io.fabric8:kubernetes-server-mock:${fabric8Version}"
+}
+
+// ---- Embedded UI ------------------------------------------------------------
+// `npm ci` + `npm run build` in ../ui (skipped by default — see skipUi), then
+// the Angular bundle is copied into the jar's static assets. A pre-built
+// ui/dist keeps SPA/static-asset tests working without node.
+
+def uiDir = rootProject.file('ui')
+def uiDist = new File(uiDir, 'dist/browser')
+
+tasks.register('uiNpmCi', Exec) {
+    onlyIf { !skipUi }
+    workingDir uiDir
+    commandLine 'npm', 'ci', '--no-audit', '--no-fund'
+}
+
+tasks.register('uiNpmBuild', Exec) {
+    onlyIf { !skipUi }
+    workingDir uiDir
+    commandLine 'npm', 'run', 'build'
+    dependsOn 'uiNpmCi'
+}
+
+processResources {
+    dependsOn 'uiNpmBuild'
+    from(uiDist) {
+        into 'static'
+    }
+}
+
+// ---- Artifacts --------------------------------------------------------------
+
+tasks.named('bootJar') {
+    archiveFileName = 'kubeview.jar'
+    mainClass = 'com.kubeview.KubeviewApplication'
+}
+
+// ---- Tests ------------------------------------------------------------------
+// Unit tests (*Test) run via `test`; integration tests (*IT) via `verify` —
+// both were previously one surefire+failsafe pipeline; here `check` covers
+// test and `integrationTest`/`verify` runs the ITs.
+
+tasks.named('test') {
+    useJUnitPlatform()
+    filter {
+        includeTestsMatching '*Test'
+        includeTestsMatching '*Tests'
+    }
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+    }
+}
+
+tasks.register('integrationTest', Test) {
+    description = 'Runs integration tests (*IT) — previously maven-failsafe.'
+    group = 'verification'
+    useJUnitPlatform()
+    filter {
+        includeTestsMatching '*IT'
+    }
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    shouldRunAfter tasks.test
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+    }
+}
+
+tasks.register('verify') {
+    description = 'Unit + integration tests (maven verify equivalent).'
+    group = 'verification'
+    dependsOn 'integrationTest'
+    mustRunAfter 'test'
+}
+
+// ---- Release packaging (was the maven `release` profile) --------------------
+// gradle -Prelease bootJar releasePackage → jlink runtime + jpackage installer.
+
+tasks.register('releasePackage') {
+    onlyIf { findProperty('release') != null }
+    dependsOn 'bootJar'
+    def inputDir = layout.buildDirectory.dir('package-input')
+    def runtimeDir = layout.buildDirectory.dir('jlink-runtime')
+    def distDir = layout.buildDirectory.dir('dist')
+    def jdkHome = findProperty('kubeview.release.jdk.home') ?: System.getProperty('java.home')
+    def mainClass = findProperty('kubeview.release.main-class') ?: 'com.kubeview.launcher.DesktopLauncher'
+    def type = findProperty('kubeview.release.type') ?: 'dmg'
+    def appVersion = (findProperty('kubeview.release.app-version') ?: version.toString()) - '-SNAPSHOT'
+    def modules = 'java.base,java.desktop,java.instrument,java.management,java.management.rmi,java.naming,java.net.http,java.prefs,java.rmi,java.scripting,java.security.jgss,java.security.sasl,java.sql,java.sql.rowset,java.transaction.xa,java.xml,jdk.crypto.cryptoki,jdk.crypto.ec,jdk.jfr,jdk.localedata,jdk.unsupported,jdk.unsupported.desktop,jdk.zipfs'
+    doLast {
+        delete inputDir, runtimeDir
+        copy {
+            from configurations.runtimeClasspath
+            into inputDir
+        }
+        copy {
+            from tasks.bootJar.archiveFile
+            into inputDir
+        }
+        exec {
+            executable "${jdkHome}/bin/jlink"
+            args '--add-modules', modules,
+                 '--module-path', "${jdkHome}/jmods",
+                 '--include-locales', 'en',
+                 '--strip-debug', '--no-man-pages', '--no-header-files',
+                 '--output', runtimeDir.get()
+        }
+        exec {
+            executable "${jdkHome}/bin/jpackage"
+            args '--type', type,
+                 '--name', 'kubeview',
+                 '--app-version', appVersion,
+                 '--vendor', 'KubeView',
+                 '--input', inputDir.get().asFile,
+                 '--main-jar', 'kubeview.jar',
+                 '--main-class', mainClass,
+                 '--runtime-image', runtimeDir.get().asFile,
+                 '--dest', distDir.get().asFile
+        }
+    }
+}

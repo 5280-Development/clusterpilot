@@ -40,7 +40,7 @@ Host prerequisites: `bash` (3.2-safe throughout), `node` (free-port probe
 | `scripts/real-cluster-check.sh` | REQ-601 probe harness: boots the jar, runs every leg in `scripts/probes/`, prints a PASS/SKIP/FAIL cell table |
 | `scripts/e2e-check.sh` | REQ-604.2 wrapper: owns the jar lifecycle for the Playwright suite under `ui/` |
 | `scripts/check-docs.sh` | REQ-605 doc-vs-source cross-check for this README (below) |
-| `scripts/release-build.sh` | REQ-403.1 one-command release build (`mvn -Prelease package` + jpackage) |
+| `scripts/release-build.sh` | REQ-403.1 one-command release build (`gradlew -Prelease :server:releasePackage` + jpackage) |
 | `scripts/release-matrix.sh` | REQ-403.3 full platform matrix: build + smoke per reachable target |
 | `scripts/smoke-check.sh` | REQ-403.3 smoke check for ONE release artifact |
 | `scripts/lib/harness-lib.sh` | Shared jar/kubectl lifecycle library sourced by both check wrappers — functions only, never runs a workflow |
@@ -201,7 +201,7 @@ Every `KUBEVIEW_*`/`PLAYWRIGHT_*` name the shipped sources read
 | Var | Read by | Default | Meaning |
 |---|---|---|---|
 | `KUBEVIEW_CHECK_CONTEXT` | both wrappers, `fixture.sh`, all legs, e2e specs | `docker-desktop` | kubeconfig context under test |
-| `KUBEVIEW_CHECK_JAR` | both wrappers via `scripts/lib/harness-lib.sh` | newest `server/target/*.jar`, else `mvn package` | explicit jar path (not-found → exit 2) |
+| `KUBEVIEW_CHECK_JAR` | both wrappers via `scripts/lib/harness-lib.sh` | newest `server/build/libs/*.jar`, else `gradlew bootJar` | explicit jar path (not-found → exit 2) |
 | `KUBEVIEW_CHECK_HEALTH_TIMEOUT` | both wrappers | 60 | seconds to wait for health 200 |
 | `KUBEVIEW_CHECK_EXIT_TIMEOUT` | both wrappers | 30 | seconds to wait for exit after SIGTERM |
 | `KUBEVIEW_CHECK_CONTEXT_TIMEOUT` | both wrappers | 5 | seconds for the kubectl `/readyz` preflight |
@@ -249,7 +249,7 @@ Every `KUBEVIEW_*`/`PLAYWRIGHT_*` name the shipped sources read
 | `KUBECONFIG` | kubeconfig the contexts come from; `KUBECONFIG=/dev/null` forces the skip-gate |
 | `TMPDIR` | root for all `mktemp` work dirs (harness + test scratch) |
 | `PATH` | legs call `kubectl`, `curl`, `jq`, `node` |
-| `MVN` | maven binary for the jar build fallback + release scripts (default `mvn`) |
+|  `GRADLEW` | gradle executable for the jar build fallback + release scripts (default `./gradlew`) |
 | `JAVA_HOME` | JDK with `jpackage`/`jlink` for `release-build.sh` (prefers `~/.sdkman/.../21.0.2-tem`, else sdkman `current`) |
 | `PORT` | set on the launched jar's env — the resolved loopback port |
 | `SPRING_PROFILES_ACTIVE` | stripped (`env -u`) when launching the jar so local mode always wins |
@@ -266,7 +266,7 @@ scripts/smoke-check.sh <artifact>          # install/launch/health/SIGTERM one a
 table — off-OS targets skip, never fail; an artifact `smoke-check.sh`
 cannot exercise headlessly (Windows `.exe`/`.msi`, exit 2) records `built`
 with an `(smoke unsupported: …)` note. Logs land in
-`server/target/release-logs/<target>.log` (+ `-smoke.log`).
+`server/build/release-logs/<target>.log` (+ `-smoke.log`).
 
 ## Hermetic test suites — `scripts/tests/`
 
