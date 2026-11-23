@@ -27,6 +27,11 @@ const CLUSTERS = [
   { id: "2", context: "prod", status: "DISCONNECTED", protection: "READ_ONLY" },
 ];
 
+const CONTEXTS = [
+  { name: "minikube", clusterServer: "https://127.0.0.1:6443", currentContext: true },
+  { name: "prod", clusterServer: "https://prod:6443", currentContext: false },
+];
+
 const NS_TABLE = {
   rows: [{ name: "default" }, { name: "kube-system" }],
 };
@@ -42,6 +47,7 @@ describe("TopBar", () => {
           return jsonResponse({ ok: true });
         if (url.includes("/kinds/namespaces/table"))
           return jsonResponse(NS_TABLE);
+        if (url.endsWith("/api/contexts")) return jsonResponse(CONTEXTS);
         if (url.endsWith("/api/clusters")) return jsonResponse(CLUSTERS);
         return jsonResponse({}, 404);
       }),

@@ -13,6 +13,17 @@ function unwrap<T>(data: T | undefined, error: unknown): T {
   return data;
 }
 
+/** Kubeconfig contexts available to connect — the picker's source. */
+export function useContexts() {
+  return useQuery({
+    queryKey: ["contexts"],
+    queryFn: async () => {
+      const { data, error } = await api.GET("/api/contexts");
+      return unwrap(data, error);
+    },
+  });
+}
+
 export function useClusters() {
   return useQuery({
     queryKey: ["clusters"],

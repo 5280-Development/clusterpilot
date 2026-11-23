@@ -11,7 +11,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useShell } from "@/stores/shell";
-import { useClusters, useConnect, useNamespaces } from "@/hooks/api";
+import {
+  useClusters,
+  useConnect,
+  useContexts,
+  useNamespaces,
+} from "@/hooks/api";
 
 function statusDot(status?: string) {
   switch (status) {
@@ -28,9 +33,15 @@ export function TopBar() {
   const navigate = useNavigate();
   const { context, namespace, globalFilter, setContext, setNamespace, setGlobalFilter } =
     useShell();
+  const { data: contexts } = useContexts();
   const { data: clusters } = useClusters();
   const connect = useConnect();
   const { data: namespaces } = useNamespaces(context);
+
+  // Join kubeconfig contexts with live connection state by name.
+  const connByCtx = new Map(
+    (clusters ?? []).map((c) => [c.context, c] as const),
+  );
 
   const pick = (ctx: string) => {
     setContext(ctx);
@@ -50,23 +61,29 @@ export function TopBar() {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
           <DropdownMenuLabel>Contexts</DropdownMenuLabel>
-          {clusters?.map((c) => (
-            <DropdownMenuItem
-              key={c.id ?? c.context}
-              onSelect={() => c.context && pick(c.context)}
-            >
-              <span
-                className={`size-2 rounded-full ${statusDot(c.status)}`}
-                aria-hidden
-              />
-              {c.context}
-              {c.protection === "READ_ONLY" && (
-                <span className="ml-auto text-xs text-muted-foreground">
-                  read-only
-                </span>
-              )}
-            </DropdownMenuItem>
-          ))}
+          {contexts?.map((ci) => {
+            const conn = connByCtx.get(ci.name ?? "");
+            return (
+              <DropdownMenuItem
+                key={ci.name}
+                onSelect={() => ci.name && pick(ci.name)}
+              >
+                <span
+                  className={`size-2 rounded-full ${statusDot(conn?.status)}`}
+                  aria-hidden
+                />
+                {ci.name}
+                {ci.currentContext && (
+                  <span className="text-xs text-muted-foreground">current</span>
+                )}
+                {conn?.protection === "READ_ONLY" && (
+                  <span className="ml-auto text-xs text-muted-foreground">
+                    read-only
+                  </span>
+                )}
+              </DropdownMenuItem>
+            );
+          })}
         </DropdownMenuContent>
       </DropdownMenu>
 
