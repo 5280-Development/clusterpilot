@@ -1,0 +1,87 @@
+import { useQuery } from "@tanstack/react-query";
+import { api } from "@/api/client";
+
+async function unwrap<T>(data: T | undefined, error: unknown): Promise<T> {
+  if (error) throw error;
+  return data as T;
+}
+
+export const useHelmReleases = (ctx: string | null) =>
+  useQuery({
+    queryKey: ["helm", ctx],
+    enabled: !!ctx,
+    queryFn: async () =>
+      unwrap(
+        ...(await api.GET("/api/clusters/{context}/helm/releases", {
+          params: { path: { context: ctx! } },
+        }).then((r) => [r.data, r.error] as const)),
+      ),
+  });
+
+export const useHelmRelease = (ctx: string | null, ns?: string, name?: string) =>
+  useQuery({
+    queryKey: ["helm", ctx, ns, name],
+    enabled: !!ctx && !!ns && !!name,
+    queryFn: async () =>
+      unwrap(
+        ...(await api.GET(
+          "/api/clusters/{context}/helm/releases/{namespace}/{name}",
+          { params: { path: { context: ctx!, namespace: ns!, name: name! } } },
+        ).then((r) => [r.data, r.error] as const)),
+      ),
+  });
+
+export const useHelmOp = (ctx: string | null, opId: string | null) =>
+  useQuery({
+    queryKey: ["helm-op", ctx, opId],
+    enabled: !!ctx && !!opId,
+    refetchInterval: (q) =>
+      q.state.data?.state === "running" ? 1500 : false,
+    queryFn: async () =>
+      unwrap(
+        ...(await api.GET("/api/clusters/{ctx}/helm/ops/{opId}", {
+          params: { path: { ctx: ctx!, opId: opId! } },
+        }).then((r) => [r.data, r.error] as const)),
+      ),
+  });
+
+export const useForwards = (ctx: string | null) =>
+  useQuery({
+    queryKey: ["portforwards", ctx],
+    enabled: !!ctx,
+    queryFn: async () =>
+      unwrap(
+        ...(await api.GET("/api/clusters/{ctx}/portforwards", {
+          params: { path: { ctx: ctx! } },
+        }).then((r) => [r.data, r.error] as const)),
+      ),
+  });
+
+export const useSavedForwards = () =>
+  useQuery({
+    queryKey: ["saved-forwards"],
+    queryFn: async () =>
+      unwrap(
+        ...(await api.GET("/api/portforwards/saved").then(
+          (r) => [r.data, r.error] as const,
+        )),
+      ),
+  });
+
+export const useMetrics = (ctx: string | null, scope: "pods" | "nodes", ns?: string) =>
+  useQuery({
+    queryKey: ["metrics", ctx, scope, ns],
+    enabled: !!ctx,
+    queryFn: async () =>
+      scope === "pods"
+        ? unwrap(
+            ...(await api.GET("/api/clusters/{context}/metrics/pods", {
+              params: { path: { context: ctx! }, query: { namespace: ns } },
+            }).then((r) => [r.data, r.error] as const)),
+          )
+        : unwrap(
+            ...(await api.GET("/api/clusters/{context}/metrics/nodes", {
+              params: { path: { context: ctx! } },
+            }).then((r) => [r.data, r.error] as const)),
+          ),
+  });

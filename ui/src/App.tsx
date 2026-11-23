@@ -8,6 +8,10 @@ import { SearchPage } from "@/pages/SearchPage";
 import { DetailPage } from "@/pages/DetailPage";
 import { LogsPage } from "@/pages/LogsPage";
 import { ExecPage } from "@/pages/ExecPage";
+import { HelmDetailPage, HelmPage } from "@/pages/HelmPage";
+import { ForwardsPage } from "@/pages/ForwardsPage";
+import { MetricsPage } from "@/pages/MetricsPage";
+import { CpPage } from "@/pages/CpPage";
 import { SocketContext, wsUrl } from "@/ws/context";
 import { KvSocket } from "@/ws/client";
 
@@ -35,6 +39,11 @@ export function AppRoutes() {
               <Route path="/logs/:kind/:namespace/:name" element={<LogsPage />} />
               <Route path="/exec/:kind/:namespace/:name" element={<ExecPage />} />
               <Route path="/attach/:kind/:namespace/:name" element={<ExecPage />} />
+              <Route path="/cp/:kind/:namespace/:name" element={<CpPage />} />
+              <Route path="/helm" element={<HelmPage />} />
+              <Route path="/helm/:namespace/:name" element={<HelmDetailPage />} />
+              <Route path="/forwards" element={<ForwardsPage />} />
+              <Route path="/metrics" element={<MetricsPage />} />
               <Route path="/search" element={<SearchPage />} />
             </Routes>
           </div>

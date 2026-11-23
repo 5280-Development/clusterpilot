@@ -128,6 +128,26 @@ export function Sidebar() {
             ))}
           </section>
         )}
+        <section>
+          <h3 className="px-2 py-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            Tools
+          </h3>
+          {(
+            [
+              ["Helm", "/helm"],
+              ["Port forwards", "/forwards"],
+              ["Metrics", "/metrics"],
+            ] as [string, string][]
+          ).map(([label, to]) => (
+            <button
+              key={to}
+              className="flex w-full rounded-sm px-2 py-0.5 text-left text-sm hover:bg-accent"
+              onClick={() => navigate(to)}
+            >
+              {label}
+            </button>
+          ))}
+        </section>
         {KIND_GROUPS.map((group) => {
           const items = grouped.get(group) ?? [];
           if (items.length === 0) return null;

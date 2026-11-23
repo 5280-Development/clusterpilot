@@ -13,22 +13,22 @@ export interface RawTarget {
 export function expandPath(
   template: string,
   context: string,
-  target: RawTarget,
+  target: Partial<RawTarget>,
 ): string {
   return template
     .replaceAll("{ctx}", encodeURIComponent(context))
     .replaceAll("{context}", encodeURIComponent(context))
-    .replaceAll("{kind}", encodeURIComponent(target.kind))
+    .replaceAll("{kind}", encodeURIComponent(target.kind ?? ""))
     .replaceAll("{ns}", encodeURIComponent(target.namespace ?? "_all"))
     .replaceAll("{namespace}", encodeURIComponent(target.namespace ?? "_all"))
-    .replaceAll("{name}", encodeURIComponent(target.name));
+    .replaceAll("{name}", encodeURIComponent(target.name ?? ""));
 }
 
 export async function apiRequest(
   method: string,
   template: string,
   context: string,
-  target: RawTarget,
+  target: Partial<RawTarget> = {},
   body?: unknown,
 ): Promise<{ ok: boolean; status: number; data?: unknown; error?: string }> {
   const url = expandPath(template, context, target);
