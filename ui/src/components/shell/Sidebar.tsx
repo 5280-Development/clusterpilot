@@ -10,47 +10,111 @@ import {
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { KIND_GROUPS, groupFor, type KindGroup } from "@/lib/kind-groups";
-import { useKinds } from "@/hooks/api";
+import { useKinds, useKindTable } from "@/hooks/api";
 import { useShell } from "@/stores/shell";
 import { useTabs } from "@/stores/tabs";
-import {
-  SIDEBAR_MAX_WIDTH,
-  SIDEBAR_MIN_WIDTH,
-  usePrefs,
-} from "@/stores/prefs";
+import { SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH, usePrefs } from "@/stores/prefs";
+
+const MAX_TREE_CHILDREN = 100;
 
 interface KindRowProps {
   kind: string;
   label: string;
   onOpen: (kind: string) => void;
+  onOpenResource: (
+    kind: string,
+    namespace: string | undefined,
+    name: string,
+  ) => void;
+  context: string | null;
+  namespace?: string;
+  expanded: boolean;
+  onToggle: () => void;
 }
 
-function KindRow({ kind, label, onOpen }: KindRowProps) {
+function KindRow({
+  kind,
+  label,
+  onOpen,
+  onOpenResource,
+  context,
+  namespace,
+  expanded,
+  onToggle,
+}: KindRowProps) {
   const { favorites, toggleFavorite } = usePrefs();
   const fav = favorites.includes(kind);
+  // Lazily fetch rows only while expanded — one table call per open node.
+  const { data: table } = useKindTable(
+    expanded ? context : null,
+    expanded ? kind : undefined,
+    namespace,
+  );
+  const rows = (table?.rows ?? []).slice(0, MAX_TREE_CHILDREN);
+
   return (
-    <div className="group flex items-center gap-1 rounded-sm px-2 py-0.5 text-sm hover:bg-accent">
-      <button
-        className="flex-1 truncate text-left"
-        onClick={() => onOpen(kind)}
-      >
-        {label}
-      </button>
-      <button
-        aria-label={`favorite ${kind}`}
-        className={cn(
-          "opacity-0 transition-opacity group-hover:opacity-100",
-          fav && "opacity-100",
-        )}
-        onClick={() => toggleFavorite(kind)}
-      >
-        <Star
-          className={cn(
-            "size-3.5",
-            fav ? "fill-amber-400 text-amber-400" : "text-muted-foreground",
+    <div>
+      <div className="group flex items-center gap-1 rounded-sm px-2 py-0.5 text-sm hover:bg-accent">
+        <button
+          aria-label={`${expanded ? "collapse" : "expand"} ${kind}`}
+          className="rounded-sm p-0.5 text-muted-foreground hover:bg-accent"
+          onClick={onToggle}
+        >
+          {expanded ? (
+            <ChevronDown className="size-3" />
+          ) : (
+            <ChevronRight className="size-3" />
           )}
-        />
-      </button>
+        </button>
+        <button
+          className="flex-1 truncate text-left"
+          onClick={() => onOpen(kind)}
+        >
+          {label}
+        </button>
+        <button
+          aria-label={`favorite ${kind}`}
+          className={cn(
+            "opacity-0 transition-opacity group-hover:opacity-100",
+            fav && "opacity-100",
+          )}
+          onClick={() => toggleFavorite(kind)}
+        >
+          <Star
+            className={cn(
+              "size-3.5",
+              fav ? "fill-amber-400 text-amber-400" : "text-muted-foreground",
+            )}
+          />
+        </button>
+      </div>
+      {expanded && (
+        <div className="ml-6 border-l border-border/60 pl-1">
+          {rows.length === 0 && (
+            <p className="px-2 py-0.5 text-xs text-muted-foreground">
+              {table ? "none" : "loading…"}
+            </p>
+          )}
+          {rows.map((r) => (
+            <button
+              key={r.uid ?? `${r.namespace}/${r.name}`}
+              className="flex w-full truncate rounded-sm px-2 py-0.5 text-left text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
+              title={r.namespace ? `${r.namespace}/${r.name}` : r.name}
+              onClick={() =>
+                r.name && onOpenResource(kind, r.namespace ?? undefined, r.name)
+              }
+            >
+              {r.name}
+            </button>
+          ))}
+          {(table?.rows?.length ?? 0) > MAX_TREE_CHILDREN && (
+            <p className="px-2 py-0.5 text-[10px] text-muted-foreground">
+              +{(table?.rows?.length ?? 0) - MAX_TREE_CHILDREN} more — open the
+              list view
+            </p>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -90,11 +154,37 @@ export function Sidebar() {
     [setSidebarWidth],
   );
 
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+
   const open = (kind: string) => {
     openTab({ kind, namespace: namespace ?? undefined });
     pushRecent(kind);
     navigate(`/k/${kind}${namespace ? `?ns=${namespace}` : ""}`);
   };
+
+  const openResource = (kind: string, ns: string | undefined, name: string) => {
+    openTab({ kind, namespace: ns });
+    pushRecent(kind);
+    navigate(`/r/${kind}/${ns ?? "_all"}/${name}`);
+  };
+
+  const toggleExpand = (kind: string) =>
+    setExpanded((s) => {
+      const next = new Set(s);
+      if (next.has(kind)) next.delete(kind);
+      else next.add(kind);
+      return next;
+    });
+
+  const rowProps = (kind: string) => ({
+    kind,
+    onOpen: open,
+    onOpenResource: openResource,
+    context,
+    namespace: namespace ?? undefined,
+    expanded: expanded.has(kind),
+    onToggle: () => toggleExpand(kind),
+  });
 
   const filter = typeahead || globalFilter;
   const filtered = useMemo(() => {
@@ -117,7 +207,9 @@ export function Sidebar() {
     return map;
   }, [filtered]);
 
-  const favoriteKinds = filtered.filter((k) => favorites.includes(k.kind ?? ""));
+  const favoriteKinds = filtered.filter((k) =>
+    favorites.includes(k.kind ?? ""),
+  );
   const recentKinds = recents
     .map((r) => filtered.find((k) => k.kind === r))
     .filter((k): k is NonNullable<typeof k> => !!k)
@@ -170,9 +262,8 @@ export function Sidebar() {
             {favoriteKinds.map((k) => (
               <KindRow
                 key={k.kind}
-                kind={k.kind ?? ""}
                 label={k.kindName ?? k.kind ?? ""}
-                onOpen={open}
+                {...rowProps(k.kind ?? "")}
               />
             ))}
           </section>
@@ -185,9 +276,8 @@ export function Sidebar() {
             {recentKinds.map((k) => (
               <KindRow
                 key={k.kind}
-                kind={k.kind ?? ""}
                 label={k.kindName ?? k.kind ?? ""}
-                onOpen={open}
+                {...rowProps(k.kind ?? "")}
               />
             ))}
           </section>
@@ -214,9 +304,8 @@ export function Sidebar() {
                 items.map((k) => (
                   <KindRow
                     key={k.kind}
-                    kind={k.kind ?? ""}
                     label={k.kindName ?? k.kind ?? ""}
-                    onOpen={open}
+                    {...rowProps(k.kind ?? "")}
                   />
                 ))}
             </section>

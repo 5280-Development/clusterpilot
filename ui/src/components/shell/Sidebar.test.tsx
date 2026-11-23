@@ -142,3 +142,49 @@ describe("Sidebar", () => {
     expect(usePrefs.getState().sidebarWidth).toBe(224);
   });
 });
+
+describe("kind tree expansion", () => {
+  it("expanding a kind lists its resources; clicking one opens detail", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const url = input instanceof Request ? input.url : String(input);
+        if (url.includes("/kinds/pods/table"))
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                columns: [],
+                rows: [
+                  { name: "web-1", namespace: "default", uid: "u1" },
+                  { name: "web-2", namespace: "apps", uid: "u2" },
+                ],
+              }),
+              { status: 200 },
+            ),
+          );
+        return Promise.resolve(
+          new Response(JSON.stringify(KINDS), { status: 200 }),
+        );
+      }),
+    );
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>
+          <Sidebar />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "expand pods" }),
+    );
+    expect(await screen.findByText("web-1")).toBeInTheDocument();
+    expect(screen.getByText("web-2")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByText("web-1"));
+    expect(useTabs.getState().tabs[0]?.kind).toBe("pods");
+  });
+});
