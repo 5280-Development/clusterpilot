@@ -7,9 +7,12 @@ interface PrefsState {
   favorites: string[];
   recents: string[];
   collapsed: string[];
+  /** kind → column ids hidden in its table */
+  hiddenColumns: Record<string, string[]>;
   toggleFavorite: (kind: string) => void;
   pushRecent: (kind: string) => void;
   toggleCollapsed: (group: string) => void;
+  toggleColumn: (kind: string, columnId: string) => void;
 }
 
 export const usePrefs = create<PrefsState>()(
@@ -18,6 +21,16 @@ export const usePrefs = create<PrefsState>()(
       favorites: [],
       recents: [],
       collapsed: [],
+      hiddenColumns: {},
+
+      toggleColumn: (kind, columnId) =>
+        set((s) => {
+          const cur = s.hiddenColumns[kind] ?? [];
+          const next = cur.includes(columnId)
+            ? cur.filter((c) => c !== columnId)
+            : [...cur, columnId];
+          return { hiddenColumns: { ...s.hiddenColumns, [kind]: next } };
+        }),
 
       toggleFavorite: (kind) =>
         set((s) => ({

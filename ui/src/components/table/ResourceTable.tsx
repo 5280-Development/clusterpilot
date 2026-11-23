@@ -20,7 +20,16 @@ import {
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { RowActionsMenu } from "@/components/actions/RowActionsMenu";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Button } from "@/components/ui/button";
 import { useClusters } from "@/hooks/api";
+import { usePrefs } from "@/stores/prefs";
 import { useShell } from "@/stores/shell";
 import type { components } from "@/api/schema";
 
@@ -57,7 +66,15 @@ export function ResourceTable({ model, kind, onRowClick }: Props) {
   const context = useShell((s) => s.context);
   const { data: clusters } = useClusters();
   const protection = clusters?.find((c) => c.context === context)?.protection;
+  const hiddenByKind = usePrefs((s) => s.hiddenColumns);
+  const hidden = useMemo(() => hiddenByKind[kind] ?? [], [hiddenByKind, kind]);
+  const toggleColumn = usePrefs((s) => s.toggleColumn);
   const [filter, setFilter] = useState("");
+
+  const columnVisibility = useMemo(
+    () => Object.fromEntries(hidden.map((k) => [k, false])),
+    [hidden],
+  );
 
   const columns = useMemo(
     () =>
@@ -90,7 +107,7 @@ export function ResourceTable({ model, kind, onRowClick }: Props) {
   const table = useReactTable({
     data: model.rows ?? [],
     columns,
-    state: { globalFilter: filter },
+    state: { globalFilter: filter, columnVisibility },
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
@@ -113,6 +130,25 @@ export function ResourceTable({ model, kind, onRowClick }: Props) {
         <span className="text-xs text-muted-foreground">
           {table.getFilteredRowModel().rows.length} items
         </span>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="sm" className="ml-auto">
+              Columns
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuLabel>Visible columns</DropdownMenuLabel>
+            {(model.columns ?? []).map((c) => (
+              <DropdownMenuCheckboxItem
+                key={c.key}
+                checked={!hidden.includes(c.key ?? "")}
+                onCheckedChange={() => toggleColumn(kind, c.key ?? "")}
+              >
+                {c.label ?? c.key}
+              </DropdownMenuCheckboxItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
       <div className="min-h-0 flex-1 overflow-auto">
         <Table>

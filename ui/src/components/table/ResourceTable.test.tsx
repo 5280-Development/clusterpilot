@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
 import { ResourceTable } from "./ResourceTable";
+import { usePrefs } from "@/stores/prefs";
 import type { components } from "@/api/schema";
 
 type TableModel = components["schemas"]["TableModel"];
@@ -99,5 +100,19 @@ describe("ResourceTable", () => {
     const rows = within(screen.getByRole("table")).getAllByRole("row");
     expect(rows).toHaveLength(2); // header + 1 row
     expect(rows[1]).toHaveTextContent("web-2");
+  });
+
+  it("columns menu hides a column and persists it in prefs", async () => {
+    usePrefs.setState({ hiddenColumns: {} });
+    renderTable();
+    expect(screen.getByText("Ready")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Columns" }));
+    // the menu item label shares the header's text — pick it in the menu
+    const items = await screen.findAllByText("Ready");
+    await userEvent.click(items[items.length - 1]!);
+
+    expect(screen.queryByText("0/1")).not.toBeInTheDocument();
+    expect(usePrefs.getState().hiddenColumns["pods"]).toContain("ready");
   });
 });

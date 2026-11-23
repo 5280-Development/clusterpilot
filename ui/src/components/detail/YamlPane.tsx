@@ -1,4 +1,6 @@
 import { useState } from "react";
+import CodeMirror from "@uiw/react-codemirror";
+import { yaml as yamlLang } from "@codemirror/lang-yaml";
 import { api } from "@/api/client";
 import { Button } from "@/components/ui/button";
 
@@ -80,12 +82,16 @@ export function YamlPane({ context, kind, namespace, name, yaml, onSaved }: Prop
           {busy ? "Saving…" : "Save"}
         </Button>
       </div>
-      <textarea
-        className="min-h-0 flex-1 resize-none bg-transparent p-3 font-mono text-xs leading-5 outline-none"
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        spellCheck={false}
-      />
+      <div className="min-h-0 flex-1 overflow-auto text-xs [&_.cm-editor]:h-full [&_.cm-scroller]:font-mono">
+        <CodeMirror
+          value={text}
+          onChange={setText}
+          extensions={[yamlLang()]}
+          theme="dark"
+          height="100%"
+          basicSetup={{ foldGutter: false }}
+        />
+      </div>
       {error && (
         <div className="border-t px-3 py-2 text-xs text-destructive">{error}</div>
       )}

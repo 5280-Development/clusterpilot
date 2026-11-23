@@ -17,6 +17,29 @@ interface LogLine {
 
 const MAX_LINES = 2000;
 
+const LEVEL_CLASS: Record<string, string> = {
+  fatal: "text-red-400 font-semibold",
+  severe: "text-red-400 font-semibold",
+  error: "text-red-400",
+  err: "text-red-400",
+  warn: "text-amber-300",
+  warning: "text-amber-300",
+  notice: "text-sky-300",
+  info: "",
+  debug: "text-muted-foreground",
+  trace: "text-muted-foreground opacity-70",
+};
+
+function levelKey(l: LogLine): string {
+  // Server classifies the level; fall back to scanning the line text.
+  const raw = (l.level ?? "").toLowerCase();
+  if (raw && LEVEL_CLASS[raw] !== undefined) return raw;
+  const m = /\b(FATAL|SEVERE|ERROR|ERR|WARN(?:ING)?|INFO|DEBUG|TRACE)\b/i.exec(
+    l.line ?? "",
+  );
+  return m?.[1]?.toLowerCase() ?? "info";
+}
+
 /** Pod/workload log stream — `logs` channel frames rendered with pause/resume. */
 export function LogsPage() {
   const { kind, namespace, name } = useParams<{
@@ -125,7 +148,7 @@ function LogStream({
         data-testid="log-output"
       >
         {visible.map((l, i) => (
-          <div key={i} data-level={l.level ?? undefined}>
+          <div key={i} className={LEVEL_CLASS[levelKey(l)] ?? ""}>
             {l.notice ? (
               <span className="text-muted-foreground">[{l.notice}]</span>
             ) : (

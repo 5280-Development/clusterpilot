@@ -5,10 +5,13 @@ import { Sidebar } from "@/components/shell/Sidebar";
 import { TabBar } from "@/components/shell/TabBar";
 import { KindPage } from "@/pages/KindPage";
 import { SearchPage } from "@/pages/SearchPage";
-import { DetailPage } from "@/pages/DetailPage";
 import { LogsPage } from "@/pages/LogsPage";
 
-// xterm pulls ~330kB — the terminal/tools pages split off the main chunk
+// xterm + CodeMirror are the heavy deps — terminal/detail/tools pages
+// split off the main chunk
+const DetailPage = lazy(() =>
+  import("@/pages/DetailPage").then((m) => ({ default: m.DetailPage })),
+);
 const ExecPage = lazy(() =>
   import("@/pages/ExecPage").then((m) => ({ default: m.ExecPage })),
 );

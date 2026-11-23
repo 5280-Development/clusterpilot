@@ -42,9 +42,9 @@ describe("YamlPane", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("shows the yaml document", () => {
-    renderPane();
-    expect(screen.getByRole("textbox")).toHaveValue(
-      "apiVersion: apps/v1\nkind: Deployment\n",
+    const { container } = renderPane();
+    expect(container.querySelector(".cm-content")).toHaveTextContent(
+      "apiVersion: apps/v1",
     );
   });
 
@@ -52,8 +52,6 @@ describe("YamlPane", () => {
     const fetchMock = vi.mocked(fetch);
     renderPane();
 
-    await userEvent.click(screen.getByRole("textbox"));
-    await userEvent.keyboard("x");
     await userEvent.click(screen.getByRole("button", { name: /save/i }));
 
     const urls = fetchMock.mock.calls.map(([u]) =>
@@ -87,8 +85,6 @@ describe("YamlPane", () => {
     );
 
     renderPane();
-    await userEvent.click(screen.getByRole("textbox"));
-    await userEvent.keyboard("x");
     await userEvent.click(screen.getByRole("button", { name: /save/i }));
 
     expect(
