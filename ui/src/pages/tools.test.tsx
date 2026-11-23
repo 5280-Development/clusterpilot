@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { HelmPage } from "./HelmPage";
 import { MetricsPage } from "./MetricsPage";
 import { ForwardsPage } from "./ForwardsPage";
+import { HealthPage } from "./HealthPage";
 import { useShell } from "@/stores/shell";
 
 function qc() {
@@ -117,5 +118,37 @@ describe("ForwardsPage", () => {
     );
     expect(screen.getByText("RUNNING")).toBeInTheDocument();
     expect(screen.getByText(/web-8080/)).toBeInTheDocument();
+  });
+});
+
+describe("HealthPage", () => {
+  it("groups findings by category with severity and resource links", async () => {
+    stubFetch({
+      "/health": {
+        context: "minikube",
+        sections: [
+          {
+            category: "failing-pods",
+            items: [
+              {
+                kind: "pods",
+                namespace: "default",
+                name: "web-1",
+                severity: "error",
+                reason: "CrashLoopBackOff",
+                message: "back-off restarting",
+              },
+            ],
+          },
+        ],
+      },
+    });
+    renderAt(<HealthPage />, "/health", "/health");
+    expect(await screen.findByText("failing-pods")).toBeInTheDocument();
+    expect(screen.getByText("CrashLoopBackOff")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "pods/web-1" })).toHaveAttribute(
+      "href",
+      "/r/pods/default/web-1",
+    );
   });
 });

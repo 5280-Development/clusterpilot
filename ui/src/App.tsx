@@ -30,6 +30,9 @@ const MetricsPage = lazy(() =>
 const CpPage = lazy(() =>
   import("@/pages/CpPage").then((m) => ({ default: m.CpPage })),
 );
+const HealthPage = lazy(() =>
+  import("@/pages/HealthPage").then((m) => ({ default: m.HealthPage })),
+);
 import { SocketContext, wsUrl } from "@/ws/context";
 import { AuthGate } from "@/components/auth/AuthGate";
 import { KvSocket } from "@/ws/client";
@@ -68,6 +71,7 @@ export function AppRoutes() {
               <Route path="/helm/:namespace/:name" element={<HelmDetailPage />} />
               <Route path="/forwards" element={<ForwardsPage />} />
               <Route path="/metrics" element={<MetricsPage />} />
+              <Route path="/health" element={<HealthPage />} />
               <Route path="/search" element={<SearchPage />} />
             </Routes>
             </Suspense>

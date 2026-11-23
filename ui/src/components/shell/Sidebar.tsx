@@ -137,6 +137,7 @@ export function Sidebar() {
               ["Helm", "/helm"],
               ["Port forwards", "/forwards"],
               ["Metrics", "/metrics"],
+              ["Health", "/health"],
             ] as [string, string][]
           ).map(([label, to]) => (
             <button

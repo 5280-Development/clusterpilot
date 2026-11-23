@@ -68,6 +68,20 @@ export const useSavedForwards = () =>
       ),
   });
 
+/** Cluster health findings, optionally namespace-scoped; polls on a 30s cadence. */
+export const useHealth = (ctx: string | null, ns?: string) =>
+  useQuery({
+    queryKey: ["health", ctx, ns],
+    enabled: !!ctx,
+    refetchInterval: 30_000,
+    queryFn: async () =>
+      unwrap(
+        ...(await api.GET("/api/clusters/{context}/health", {
+          params: { path: { context: ctx! }, query: { namespace: ns } },
+        }).then((r) => [r.data, r.error] as const)),
+      ),
+  });
+
 export const useMetrics = (ctx: string | null, scope: "pods" | "nodes", ns?: string) =>
   useQuery({
     queryKey: ["metrics", ctx, scope, ns],
