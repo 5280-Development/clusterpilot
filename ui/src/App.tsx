@@ -13,6 +13,7 @@ import { ForwardsPage } from "@/pages/ForwardsPage";
 import { MetricsPage } from "@/pages/MetricsPage";
 import { CpPage } from "@/pages/CpPage";
 import { SocketContext, wsUrl } from "@/ws/context";
+import { AuthGate } from "@/components/auth/AuthGate";
 import { KvSocket } from "@/ws/client";
 
 function EmptyPane() {
@@ -58,7 +59,9 @@ export function App() {
   return (
     <SocketContext.Provider value={socket}>
       <BrowserRouter>
-        <AppRoutes />
+        <AuthGate>
+          <AppRoutes />
+        </AuthGate>
       </BrowserRouter>
     </SocketContext.Provider>
   );

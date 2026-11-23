@@ -7,8 +7,14 @@ export function createApi(fetchImpl?: typeof fetch) {
     credentials: "same-origin",
     fetch:
       fetchImpl ??
-      ((input: RequestInfo | URL, init?: RequestInit) =>
-        globalThis.fetch(input, init)),
+      (async (input: RequestInfo | URL, init?: RequestInit) => {
+        const res = await globalThis.fetch(input, init);
+        // Hosted mode: a 401 on any API call means the session is gone —
+        // AuthGate listens for this event and redirects to SSO.
+        if (res.status === 401)
+          globalThis.dispatchEvent?.(new Event("kubeview:unauthorized"));
+        return res;
+      }),
   });
 }
 

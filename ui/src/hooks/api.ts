@@ -115,6 +115,19 @@ export function useDetail(
   });
 }
 
+/** Caller identity — 401 means hosted mode with no session (sign in). */
+export function useMe() {
+  return useQuery({
+    queryKey: ["me"],
+    retry: false,
+    queryFn: async () => {
+      const res = await api.GET("/api/me");
+      if (res.response.status === 401) throw new Error("unauthorized");
+      return unwrap(res.data, res.error);
+    },
+  });
+}
+
 export function useCanI(
   context: string | null,
   verb: string,
