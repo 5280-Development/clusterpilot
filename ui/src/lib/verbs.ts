@@ -32,7 +32,9 @@ const REGISTRY: [string[], VerbDef[]][] = [
   [
     ["pods"],
     [
-      { id: "attach", label: "Attach…", method: "GET", path: "", navigate: "exec" },
+      { id: "logs", label: "Logs", method: "GET", path: "", navigate: "logs" },
+      { id: "exec", label: "Exec", method: "GET", path: "", navigate: "exec" },
+      { id: "attach", label: "Attach…", method: "GET", path: "", navigate: "attach" },
       { id: "debug", label: "Debug container…", method: "POST", path: "/api/clusters/{ctx}/pods/{ns}/{name}/debug", fields: [{ key: "image", label: "Image", type: "text", required: true }, { key: "container", label: "Container name", type: "text" }] },
       { id: "copy", label: "Copy files…", method: "GET", path: "", navigate: "cp" },
       { id: "expose", label: "Expose…", method: "POST", path: "/api/clusters/{ctx}/kinds/{kind}/{ns}/{name}/expose", fields: [{ key: "port", label: "Port", type: "number", required: true }, { key: "targetPort", label: "Target port", type: "number" }, { key: "type", label: "Type", type: "select", options: ["ClusterIP", "NodePort", "LoadBalancer"] }, { key: "name", label: "Service name", type: "text" }] },
@@ -50,6 +52,7 @@ const REGISTRY: [string[], VerbDef[]][] = [
   [
     WORKLOADS,
     [
+      { id: "logs", label: "Logs", method: "GET", path: "", navigate: "logs" },
       { id: "rollout-status", label: "Rollout status…", group: "rollout", method: "GET", path: "/api/clusters/{ctx}/rollout/{kind}/{ns}/{name}/status", viewer: "rollout-status" },
       { id: "rollout-history", label: "Rollout history…", group: "rollout", method: "GET", path: "/api/clusters/{ctx}/rollout/{kind}/{ns}/{name}/history", viewer: "rollout-history" },
       { id: "rollout-pause", label: "Pause rollout", group: "rollout", method: "POST", path: "/api/clusters/{ctx}/rollout/{kind}/{ns}/{name}/pause" },
@@ -97,7 +100,14 @@ export function verbsFor(kind: string): VerbDef[] {
   return out;
 }
 
-const READ_ONLY_IDS = new Set(["rollout-status", "rollout-history", "attach", "copy"]);
+const READ_ONLY_IDS = new Set([
+  "rollout-status",
+  "rollout-history",
+  "attach",
+  "exec",
+  "logs",
+  "copy",
+]);
 
 export function isMutatingVerb(id: string): boolean {
   return !READ_ONLY_IDS.has(id);

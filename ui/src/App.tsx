@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { BrowserRouter, Route, Routes } from "react-router";
 import { TopBar } from "@/components/shell/TopBar";
 import { Sidebar } from "@/components/shell/Sidebar";
@@ -5,6 +6,10 @@ import { TabBar } from "@/components/shell/TabBar";
 import { KindPage } from "@/pages/KindPage";
 import { SearchPage } from "@/pages/SearchPage";
 import { DetailPage } from "@/pages/DetailPage";
+import { LogsPage } from "@/pages/LogsPage";
+import { ExecPage } from "@/pages/ExecPage";
+import { SocketContext, wsUrl } from "@/ws/context";
+import { KvSocket } from "@/ws/client";
 
 function EmptyPane() {
   return (
@@ -27,6 +32,9 @@ export function AppRoutes() {
               <Route path="/" element={<EmptyPane />} />
               <Route path="/k/:kind" element={<KindPage />} />
               <Route path="/r/:kind/:namespace/:name" element={<DetailPage />} />
+              <Route path="/logs/:kind/:namespace/:name" element={<LogsPage />} />
+              <Route path="/exec/:kind/:namespace/:name" element={<ExecPage />} />
+              <Route path="/attach/:kind/:namespace/:name" element={<ExecPage />} />
               <Route path="/search" element={<SearchPage />} />
             </Routes>
           </div>
@@ -37,9 +45,12 @@ export function AppRoutes() {
 }
 
 export function App() {
+  const socket = useMemo(() => new KvSocket(wsUrl()), []);
   return (
-    <BrowserRouter>
-      <AppRoutes />
-    </BrowserRouter>
+    <SocketContext.Provider value={socket}>
+      <BrowserRouter>
+        <AppRoutes />
+      </BrowserRouter>
+    </SocketContext.Provider>
   );
 }

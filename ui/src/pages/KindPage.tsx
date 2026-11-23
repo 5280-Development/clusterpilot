@@ -4,6 +4,7 @@ import { useTabs } from "@/stores/tabs";
 import { useShell } from "@/stores/shell";
 import { usePrefs } from "@/stores/prefs";
 import { useKinds, useKindTable } from "@/hooks/api";
+import { useWatchBridge } from "@/ws/bridge";
 import { ResourceTable } from "@/components/table/ResourceTable";
 
 export function KindPage() {
@@ -23,6 +24,7 @@ export function KindPage() {
     kind,
     effectiveNs,
   );
+  useWatchBridge(context, kind, effectiveNs);
 
   useEffect(() => {
     if (kind) {

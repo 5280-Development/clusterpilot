@@ -1,0 +1,149 @@
+import { useEffect, useRef, useState } from "react";
+import { useParams } from "react-router";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { CHANNEL_LOGS, type Frame } from "@/ws/client";
+import { useSocket } from "@/ws/context";
+import { useShell } from "@/stores/shell";
+
+interface LogLine {
+  pod?: string;
+  container?: string;
+  line?: string;
+  timestamp?: string;
+  level?: string;
+  notice?: string;
+}
+
+const MAX_LINES = 2000;
+
+/** Pod/workload log stream — `logs` channel frames rendered with pause/resume. */
+export function LogsPage() {
+  const { kind, namespace, name } = useParams<{
+    kind: string;
+    namespace: string;
+    name: string;
+  }>();
+  const context = useShell((s) => s.context);
+  return (
+    <LogStream
+      key={`${context}/${kind}/${namespace}/${name}`}
+      context={context}
+      kind={kind}
+      namespace={namespace}
+      name={name}
+    />
+  );
+}
+
+function LogStream({
+  context,
+  kind,
+  namespace,
+  name,
+}: {
+  context: string | null;
+  kind: string | undefined;
+  namespace: string | undefined;
+  name: string | undefined;
+}) {
+  const socket = useSocket();
+  const [paused, setPaused] = useState(false);
+  const [buffered, setBuffered] = useState(0);
+  const [filter, setFilter] = useState("");
+  const [lines, setLines] = useState<LogLine[]>([]);
+  const buffer = useRef<LogLine[]>([]);
+  const pausedRef = useRef(false);
+
+  useEffect(() => {
+    if (!socket || !context || !namespace || !name) return;
+    const sub = socket.subscribe({
+      channel: CHANNEL_LOGS,
+      context,
+      namespace,
+      params: {
+        source: kind === "pods" ? "pods" : (kind ?? "pods"),
+        name,
+        tail: 200,
+      },
+    });
+    const off = socket.onFrame(CHANNEL_LOGS, (frame: Frame) => {
+      if (frame.type !== "log" || !frame.payload) return;
+      const line = frame.payload as LogLine;
+      if (pausedRef.current) {
+        buffer.current.push(line);
+        setBuffered((n) => n + 1);
+        return;
+      }
+      setLines((prev) => [...prev.slice(-MAX_LINES), line]);
+    });
+    return () => {
+      off();
+      socket.unsubscribe(sub);
+    };
+  }, [socket, context, kind, namespace, name]);
+
+  const togglePause = () => {
+    if (pausedRef.current && buffer.current.length) {
+      const flush = buffer.current;
+      buffer.current = [];
+      setBuffered(0);
+      setLines((prev) => [...prev, ...flush].slice(-MAX_LINES));
+    }
+    pausedRef.current = !pausedRef.current;
+    setPaused(pausedRef.current);
+  };
+
+  const visible = filter
+    ? lines.filter((l) => (l.line ?? l.notice ?? "").includes(filter))
+    : lines;
+
+  return (
+    <div className="flex h-full flex-col">
+      <div className="flex items-center gap-2 border-b px-3 py-2">
+        <span className="text-sm font-medium">
+          {kind}/{name}
+        </span>
+        <Input
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+          placeholder="Filter lines…"
+          className="h-7 w-56"
+          aria-label="filter logs"
+        />
+        <Button variant="outline" size="sm" onClick={togglePause}>
+          {paused ? "Resume" : "Pause"}
+        </Button>
+        {paused && buffered > 0 && (
+          <span className="text-xs text-muted-foreground">
+            +{buffered} buffered
+          </span>
+        )}
+      </div>
+      <pre
+        className="min-h-0 flex-1 overflow-auto p-3 font-mono text-xs"
+        data-testid="log-output"
+      >
+        {visible.map((l, i) => (
+          <div key={i} data-level={l.level ?? undefined}>
+            {l.notice ? (
+              <span className="text-muted-foreground">[{l.notice}]</span>
+            ) : (
+              <>
+                {l.timestamp && (
+                  <span className="text-muted-foreground">
+                    {l.timestamp}{" "}
+                  </span>
+                )}
+                {l.container && (
+                  <span className="text-sky-400">{l.container} </span>
+                )}
+                {l.line}
+              </>
+            )}
+          </div>
+        ))}
+      </pre>
+    </div>
+  );
+}

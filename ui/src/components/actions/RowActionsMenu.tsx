@@ -51,18 +51,19 @@ export function RowActionsMenu({ context, target, protection, labels, annotation
   };
 
   const pick = (v: VerbDef) => {
-    if (v.navigate === "exec") {
-      navigate(`/exec/${target.kind}/${target.namespace}/${target.name}`);
-      return;
-    }
-    if (v.navigate === "cp") {
-      navigate(`/cp/${target.kind}/${target.namespace}/${target.name}`);
+    if (v.navigate) {
+      navigate(
+        `/${v.navigate}/${target.kind}/${target.namespace ?? "_all"}/${target.name}`,
+      );
       return;
     }
     setActive(v);
   };
 
-  let lastGroup: string | undefined;
+  const items = verbs.map((v, i) => ({
+    verb: v,
+    separator: !!v.group && v.group !== verbs[i - 1]?.group,
+  }));
 
   return (
     <>
@@ -74,12 +75,10 @@ export function RowActionsMenu({ context, target, protection, labels, annotation
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuLabel>{target.name}</DropdownMenuLabel>
-          {verbs.map((v) => {
-            const sep =
-              v.group && v.group !== lastGroup ? (
-                <DropdownMenuSeparator key={`sep-${v.id}`} />
-              ) : null;
-            lastGroup = v.group ?? lastGroup;
+          {items.map(({ verb: v, separator }) => {
+            const sep = separator ? (
+              <DropdownMenuSeparator key={`sep-${v.id}`} />
+            ) : null;
             const reason = disabledFor(v);
             return (
               <span key={v.id}>
