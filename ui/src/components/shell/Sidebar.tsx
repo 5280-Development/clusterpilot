@@ -229,6 +229,7 @@ export function Sidebar() {
           {(
             [
               ["Namespaces", "/namespaces"],
+              ["Kubeconfigs", "/kubeconfigs"],
               ["Helm", "/helm"],
               ["Port forwards", "/forwards"],
               ["Metrics", "/metrics"],

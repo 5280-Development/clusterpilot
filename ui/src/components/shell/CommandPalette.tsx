@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 
 const TOOLS: [string, string][] = [
   ["Namespaces", "/namespaces"],
+  ["Kubeconfigs", "/kubeconfigs"],
   ["Helm", "/helm"],
   ["Port forwards", "/forwards"],
   ["Metrics", "/metrics"],

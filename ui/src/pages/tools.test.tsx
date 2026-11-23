@@ -7,6 +7,7 @@ import { MetricsPage } from "./MetricsPage";
 import { ForwardsPage } from "./ForwardsPage";
 import { HealthPage } from "./HealthPage";
 import { NamespacesPage } from "./NamespacesPage";
+import { KubeconfigsPage } from "./KubeconfigsPage";
 import { useShell } from "@/stores/shell";
 
 function qc() {
@@ -185,5 +186,67 @@ describe("NamespacesPage", () => {
 
     await userEvent.click(screen.getByText("apps"));
     expect(useShell.getState().namespace).toBe("apps");
+  });
+});
+
+describe("KubeconfigsPage", () => {
+  it("lists saved kubeconfigs, uploads, and deletes", async () => {
+    const calls: Request[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+        const req = new Request(input, init);
+        calls.push(req);
+        const url = req.url;
+        if (url.includes("/kubeconfigs/saved") && req.method === "DELETE")
+          return Promise.resolve(new Response("{}", { status: 200 }));
+        if (url.includes("/kubeconfigs/saved") && req.method === "POST")
+          return Promise.resolve(
+            new Response(JSON.stringify({ name: "staging" }), { status: 201 }),
+          );
+        if (url.includes("/kubeconfigs/saved"))
+          return Promise.resolve(
+            new Response(
+              JSON.stringify([
+                {
+                  name: "prod-east",
+                  source: "~/configs/prod",
+                  contexts: ["prod-e1", "prod-e2"],
+                  addedAt: "2026-01-01T00:00:00Z",
+                },
+              ]),
+              { status: 200 },
+            ),
+          );
+        return Promise.resolve(new Response("[]", { status: 200 }));
+      }),
+    );
+
+    renderAt(<KubeconfigsPage />, "/kubeconfigs", "/kubeconfigs");
+    expect(await screen.findByText("prod-east")).toBeInTheDocument();
+    expect(screen.getByText("prod-e1, prod-e2")).toBeInTheDocument();
+
+    const file = new File(["apiVersion: v1\nkind: Config"], "staging.yaml");
+    await userEvent.upload(
+      screen.getByLabelText("kubeconfig file"),
+      file,
+    );
+    await userEvent.click(screen.getByRole("button", { name: /upload/i }));
+    await waitFor(() =>
+      expect(
+        calls.some((r) => r.method === "POST" && r.url.includes("/saved")),
+      ).toBe(true),
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "delete prod-east" }),
+    );
+    await waitFor(() =>
+      expect(
+        calls.some(
+          (r) => r.method === "DELETE" && r.url.includes("/saved/prod-east"),
+        ),
+      ).toBe(true),
+    );
   });
 });

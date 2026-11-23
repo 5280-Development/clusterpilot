@@ -35,6 +35,72 @@ export function useClusters() {
   });
 }
 
+/** The caller's managed kubeconfig copies (owner-scoped; local + hosted). */
+export function useSavedKubeconfigs() {
+  return useQuery({
+    queryKey: ["savedKubeconfigs"],
+    queryFn: async () =>
+      unwrap(
+        ...(await api.GET("/api/kubeconfigs/saved").then((r) => [
+          r.data,
+          r.error,
+        ] as const)),
+      ),
+  });
+}
+
+export function useSaveKubeconfig() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (file: File) => {
+      const name = file.name.replace(/\.(ya?ml|json|conf|kubeconfig)$/i, "");
+      // openapi-fetch only sends multipart for a real FormData instance —
+      // a plain object would be JSON.stringify'd.
+      const fd = new FormData();
+      fd.append("file", file);
+      const { data, error } = await api.POST("/api/kubeconfigs/saved", {
+        params: { query: { name } },
+        body: fd as unknown as { file: string },
+      });
+      return unwrap(data, error);
+    },
+    onSuccess: (d) => {
+      qc.invalidateQueries({ queryKey: ["savedKubeconfigs"] });
+      qc.invalidateQueries({ queryKey: ["contexts"] });
+      toast({ title: `Saved kubeconfig: ${d?.name ?? "uploaded"}` });
+    },
+    onError: (e) =>
+      toast({
+        title: "Kubeconfig upload failed",
+        description: e.message,
+        variant: "error",
+      }),
+  });
+}
+
+export function useDeleteKubeconfig() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (name: string) => {
+      const { error } = await api.DELETE("/api/kubeconfigs/saved/{name}", {
+        params: { path: { name } },
+      });
+      if (error) throw new Error(JSON.stringify(error));
+    },
+    onSuccess: (_d, name) => {
+      qc.invalidateQueries({ queryKey: ["savedKubeconfigs"] });
+      qc.invalidateQueries({ queryKey: ["contexts"] });
+      toast({ title: `Deleted kubeconfig: ${name}` });
+    },
+    onError: (e) =>
+      toast({
+        title: "Kubeconfig delete failed",
+        description: e.message,
+        variant: "error",
+      }),
+  });
+}
+
 export function useConnect() {
   const qc = useQueryClient();
   return useMutation({

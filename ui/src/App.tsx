@@ -33,6 +33,11 @@ const CpPage = lazy(() =>
 const HealthPage = lazy(() =>
   import("@/pages/HealthPage").then((m) => ({ default: m.HealthPage })),
 );
+const KubeconfigsPage = lazy(() =>
+  import("@/pages/KubeconfigsPage").then((m) => ({
+    default: m.KubeconfigsPage,
+  })),
+);
 const NamespacesPage = lazy(() =>
   import("@/pages/NamespacesPage").then((m) => ({
     default: m.NamespacesPage,
@@ -82,6 +87,7 @@ export function AppRoutes() {
               <Route path="/metrics" element={<MetricsPage />} />
               <Route path="/health" element={<HealthPage />} />
               <Route path="/namespaces" element={<NamespacesPage />} />
+              <Route path="/kubeconfigs" element={<KubeconfigsPage />} />
               <Route path="/search" element={<SearchPage />} />
             </Routes>
             </ErrorBoundary>
