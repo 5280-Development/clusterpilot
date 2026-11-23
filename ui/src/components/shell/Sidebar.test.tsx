@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
@@ -32,7 +32,13 @@ describe("Sidebar", () => {
     localStorage.clear();
     useShell.setState({ context: "minikube", namespace: null, globalFilter: "" });
     useTabs.setState({ tabs: [], activeId: null });
-    usePrefs.setState({ favorites: [], recents: [], collapsed: [] });
+    usePrefs.setState({
+      favorites: [],
+      recents: [],
+      collapsed: [],
+      sidebarWidth: 224,
+      sidebarCollapsed: false,
+    });
     vi.stubGlobal(
       "fetch",
       vi.fn(() =>
@@ -90,5 +96,39 @@ describe("Sidebar", () => {
     );
 
     expect(usePrefs.getState().collapsed).toContain("Workloads");
+  });
+
+  it("renders the Tools section after the kind groups", async () => {
+    renderSidebar();
+    await screen.findByText("Pod");
+    const tree = screen.getByRole("navigation", { name: "kinds" });
+    const headers = [...tree.querySelectorAll("h3")].map((h) => h.textContent);
+    expect(headers[headers.length - 1]).toBe("Tools");
+  });
+
+  it("collapse button hides the tree; expand restores it", async () => {
+    renderSidebar();
+    await screen.findByText("Pod");
+    await userEvent.click(
+      screen.getByRole("button", { name: "collapse sidebar" }),
+    );
+
+    expect(screen.queryByText("Pod")).not.toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("button", { name: "expand sidebar" }),
+    );
+    expect(await screen.findByText("Pod")).toBeInTheDocument();
+  });
+
+  it("dragging the resize handle adjusts and persists width", async () => {
+    renderSidebar();
+    await screen.findByText("Pod");
+    const handle = screen.getByRole("separator", { name: "resize sidebar" });
+
+    fireEvent.mouseDown(handle, { clientX: 224 });
+    fireEvent.mouseMove(window, { clientX: 324 });
+    fireEvent.mouseUp(window);
+
+    expect(usePrefs.getState().sidebarWidth).toBe(324);
   });
 });

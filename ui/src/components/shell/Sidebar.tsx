@@ -1,6 +1,12 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import { ChevronDown, ChevronRight, Star } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronRight,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Star,
+} from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { KIND_GROUPS, groupFor, type KindGroup } from "@/lib/kind-groups";
@@ -49,10 +55,36 @@ export function Sidebar() {
   const navigate = useNavigate();
   const { context, namespace, globalFilter } = useShell();
   const openTab = useTabs((s) => s.openTab);
-  const { favorites, recents, collapsed, toggleCollapsed, pushRecent } =
-    usePrefs();
+  const {
+    favorites,
+    recents,
+    collapsed,
+    toggleCollapsed,
+    pushRecent,
+    sidebarWidth,
+    sidebarCollapsed,
+    setSidebarWidth,
+    toggleSidebar,
+  } = usePrefs();
   const { data: kinds } = useKinds(context);
   const [typeahead, setTypeahead] = useState("");
+
+  const startResize = useCallback(
+    (e: React.MouseEvent) => {
+      e.preventDefault();
+      const startX = e.clientX;
+      const startWidth = usePrefs.getState().sidebarWidth;
+      const onMove = (ev: MouseEvent) =>
+        setSidebarWidth(startWidth + ev.clientX - startX);
+      const onUp = () => {
+        window.removeEventListener("mousemove", onMove);
+        window.removeEventListener("mouseup", onUp);
+      };
+      window.addEventListener("mousemove", onMove);
+      window.addEventListener("mouseup", onUp);
+    },
+    [setSidebarWidth],
+  );
 
   const open = (kind: string) => {
     openTab({ kind, namespace: namespace ?? undefined });
@@ -87,15 +119,43 @@ export function Sidebar() {
     .filter((k): k is NonNullable<typeof k> => !!k)
     .slice(0, 5);
 
+  if (sidebarCollapsed) {
+    return (
+      <nav
+        className="flex w-10 shrink-0 flex-col items-center border-r bg-card pt-2"
+        aria-label="kinds collapsed"
+      >
+        <button
+          aria-label="expand sidebar"
+          className="rounded-sm p-1 hover:bg-accent"
+          onClick={toggleSidebar}
+        >
+          <PanelLeftOpen className="size-4 text-muted-foreground" />
+        </button>
+      </nav>
+    );
+  }
+
   return (
-    <nav className="flex w-56 shrink-0 flex-col border-r bg-card" aria-label="kinds">
-      <div className="p-2">
+    <nav
+      className="relative flex shrink-0 flex-col border-r bg-card"
+      aria-label="kinds"
+      style={{ width: sidebarWidth }}
+    >
+      <div className="flex items-center gap-1 p-2">
         <Input
           placeholder="Filter kinds…"
           value={typeahead}
           aria-label="filter kinds"
           onChange={(e) => setTypeahead(e.target.value)}
         />
+        <button
+          aria-label="collapse sidebar"
+          className="rounded-sm p-1 hover:bg-accent"
+          onClick={toggleSidebar}
+        >
+          <PanelLeftClose className="size-4 text-muted-foreground" />
+        </button>
       </div>
       <div className="flex-1 overflow-y-auto px-1 pb-2">
         {favoriteKinds.length > 0 && (
@@ -128,27 +188,6 @@ export function Sidebar() {
             ))}
           </section>
         )}
-        <section>
-          <h3 className="px-2 py-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Tools
-          </h3>
-          {(
-            [
-              ["Helm", "/helm"],
-              ["Port forwards", "/forwards"],
-              ["Metrics", "/metrics"],
-              ["Health", "/health"],
-            ] as [string, string][]
-          ).map(([label, to]) => (
-            <button
-              key={to}
-              className="flex w-full rounded-sm px-2 py-0.5 text-left text-sm hover:bg-accent"
-              onClick={() => navigate(to)}
-            >
-              {label}
-            </button>
-          ))}
-        </section>
         {KIND_GROUPS.map((group) => {
           const items = grouped.get(group) ?? [];
           if (items.length === 0) return null;
@@ -179,7 +218,35 @@ export function Sidebar() {
             </section>
           );
         })}
+        <section>
+          <h3 className="px-2 py-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            Tools
+          </h3>
+          {(
+            [
+              ["Helm", "/helm"],
+              ["Port forwards", "/forwards"],
+              ["Metrics", "/metrics"],
+              ["Health", "/health"],
+            ] as [string, string][]
+          ).map(([label, to]) => (
+            <button
+              key={to}
+              className="flex w-full rounded-sm px-2 py-0.5 text-left text-sm hover:bg-accent"
+              onClick={() => navigate(to)}
+            >
+              {label}
+            </button>
+          ))}
+        </section>
       </div>
+      <div
+        role="separator"
+        aria-label="resize sidebar"
+        aria-orientation="vertical"
+        className="absolute inset-y-0 right-0 w-1 cursor-col-resize hover:bg-accent"
+        onMouseDown={startResize}
+      />
     </nav>
   );
 }

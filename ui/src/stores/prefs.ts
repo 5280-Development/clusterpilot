@@ -9,11 +9,21 @@ interface PrefsState {
   collapsed: string[];
   /** kind → column ids hidden in its table */
   hiddenColumns: Record<string, string[]>;
+  /** sidebar tree panel width in px */
+  sidebarWidth: number;
+  /** sidebar tree panel fully collapsed */
+  sidebarCollapsed: boolean;
   toggleFavorite: (kind: string) => void;
   pushRecent: (kind: string) => void;
   toggleCollapsed: (group: string) => void;
   toggleColumn: (kind: string, columnId: string) => void;
+  setSidebarWidth: (width: number) => void;
+  toggleSidebar: () => void;
 }
+
+export const SIDEBAR_MIN_WIDTH = 160;
+export const SIDEBAR_MAX_WIDTH = 480;
+export const SIDEBAR_DEFAULT_WIDTH = 224;
 
 export const usePrefs = create<PrefsState>()(
   persist(
@@ -22,6 +32,19 @@ export const usePrefs = create<PrefsState>()(
       recents: [],
       collapsed: [],
       hiddenColumns: {},
+      sidebarWidth: SIDEBAR_DEFAULT_WIDTH,
+      sidebarCollapsed: false,
+
+      setSidebarWidth: (width) =>
+        set({
+          sidebarWidth: Math.min(
+            SIDEBAR_MAX_WIDTH,
+            Math.max(SIDEBAR_MIN_WIDTH, Math.round(width)),
+          ),
+        }),
+
+      toggleSidebar: () =>
+        set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed })),
 
       toggleColumn: (kind, columnId) =>
         set((s) => {
