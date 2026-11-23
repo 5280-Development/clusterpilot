@@ -1,10 +1,12 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { HelmPage } from "./HelmPage";
 import { MetricsPage } from "./MetricsPage";
 import { ForwardsPage } from "./ForwardsPage";
 import { HealthPage } from "./HealthPage";
+import { NamespacesPage } from "./NamespacesPage";
 import { useShell } from "@/stores/shell";
 
 function qc() {
@@ -150,5 +152,38 @@ describe("HealthPage", () => {
       "href",
       "/r/pods/default/web-1",
     );
+  });
+});
+
+describe("NamespacesPage", () => {
+  it("lists per-namespace health counters and scopes on click", async () => {
+    stubFetch({
+      "/namespaces/table": { rows: [{ name: "default" }, { name: "apps" }] },
+      "/namespaces/overview": [
+        {
+          name: "apps",
+          status: "Active",
+          health: { failingPods: 2, warningEvents: 5, recentRestarts: 1 },
+          counts: { services: 4, ingresses: 1 },
+          pvcCounts: { bound: 3, total: 4 },
+          quotas: [{}],
+        },
+        {
+          name: "default",
+          status: "Active",
+          health: { failingPods: 0, warningEvents: 0, recentRestarts: 0 },
+          counts: { services: 1, ingresses: 0 },
+        },
+      ],
+    });
+    renderAt(<NamespacesPage />, "/namespaces", "/namespaces");
+
+    const appsRow = (await screen.findByText("apps")).closest("tr")!;
+    expect(within(appsRow).getByText("2")).toHaveClass("text-red-400");
+    expect(within(appsRow).getByText("5")).toHaveClass("text-amber-300");
+    expect(within(appsRow).getByText("3/4")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByText("apps"));
+    expect(useShell.getState().namespace).toBe("apps");
   });
 });

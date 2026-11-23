@@ -33,6 +33,11 @@ const CpPage = lazy(() =>
 const HealthPage = lazy(() =>
   import("@/pages/HealthPage").then((m) => ({ default: m.HealthPage })),
 );
+const NamespacesPage = lazy(() =>
+  import("@/pages/NamespacesPage").then((m) => ({
+    default: m.NamespacesPage,
+  })),
+);
 import { SocketContext, wsUrl } from "@/ws/context";
 import { AuthGate } from "@/components/auth/AuthGate";
 import { KvSocket } from "@/ws/client";
@@ -76,6 +81,7 @@ export function AppRoutes() {
               <Route path="/forwards" element={<ForwardsPage />} />
               <Route path="/metrics" element={<MetricsPage />} />
               <Route path="/health" element={<HealthPage />} />
+              <Route path="/namespaces" element={<NamespacesPage />} />
               <Route path="/search" element={<SearchPage />} />
             </Routes>
             </ErrorBoundary>

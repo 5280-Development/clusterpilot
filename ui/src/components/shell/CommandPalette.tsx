@@ -7,6 +7,7 @@ import { useTabs } from "@/stores/tabs";
 import { cn } from "@/lib/utils";
 
 const TOOLS: [string, string][] = [
+  ["Namespaces", "/namespaces"],
   ["Helm", "/helm"],
   ["Port forwards", "/forwards"],
   ["Metrics", "/metrics"],

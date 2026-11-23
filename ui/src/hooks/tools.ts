@@ -82,6 +82,22 @@ export const useHealth = (ctx: string | null, ns?: string) =>
       ),
   });
 
+/** Aggregated per-namespace counts/health for the given namespace names. */
+export const useNamespaceOverview = (ctx: string | null, names: string[]) =>
+  useQuery({
+    queryKey: ["nsOverview", ctx, names.join(",")],
+    enabled: !!ctx && names.length > 0,
+    queryFn: async () =>
+      unwrap(
+        ...(await api.GET("/api/clusters/{context}/namespaces/overview", {
+          params: {
+            path: { context: ctx! },
+            query: { namespaces: names },
+          },
+        }).then((r) => [r.data, r.error] as const)),
+      ),
+  });
+
 /** Per-bucket log-line counts for a pod/workload target (`kind/name`). */
 export const useLogHistogram = (
   ctx: string | null,

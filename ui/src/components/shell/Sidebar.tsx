@@ -228,6 +228,7 @@ export function Sidebar() {
           </h3>
           {(
             [
+              ["Namespaces", "/namespaces"],
               ["Helm", "/helm"],
               ["Port forwards", "/forwards"],
               ["Metrics", "/metrics"],
