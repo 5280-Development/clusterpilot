@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { lazy, Suspense, useMemo } from "react";
 import { BrowserRouter, Route, Routes } from "react-router";
 import { TopBar } from "@/components/shell/TopBar";
 import { Sidebar } from "@/components/shell/Sidebar";
@@ -7,11 +7,26 @@ import { KindPage } from "@/pages/KindPage";
 import { SearchPage } from "@/pages/SearchPage";
 import { DetailPage } from "@/pages/DetailPage";
 import { LogsPage } from "@/pages/LogsPage";
-import { ExecPage } from "@/pages/ExecPage";
-import { HelmDetailPage, HelmPage } from "@/pages/HelmPage";
-import { ForwardsPage } from "@/pages/ForwardsPage";
-import { MetricsPage } from "@/pages/MetricsPage";
-import { CpPage } from "@/pages/CpPage";
+
+// xterm pulls ~330kB — the terminal/tools pages split off the main chunk
+const ExecPage = lazy(() =>
+  import("@/pages/ExecPage").then((m) => ({ default: m.ExecPage })),
+);
+const HelmPage = lazy(() =>
+  import("@/pages/HelmPage").then((m) => ({ default: m.HelmPage })),
+);
+const HelmDetailPage = lazy(() =>
+  import("@/pages/HelmPage").then((m) => ({ default: m.HelmDetailPage })),
+);
+const ForwardsPage = lazy(() =>
+  import("@/pages/ForwardsPage").then((m) => ({ default: m.ForwardsPage })),
+);
+const MetricsPage = lazy(() =>
+  import("@/pages/MetricsPage").then((m) => ({ default: m.MetricsPage })),
+);
+const CpPage = lazy(() =>
+  import("@/pages/CpPage").then((m) => ({ default: m.CpPage })),
+);
 import { SocketContext, wsUrl } from "@/ws/context";
 import { AuthGate } from "@/components/auth/AuthGate";
 import { KvSocket } from "@/ws/client";
@@ -33,6 +48,11 @@ export function AppRoutes() {
         <main className="flex min-w-0 flex-1 flex-col">
           <TabBar />
           <div className="min-h-0 flex-1 overflow-auto">
+            <Suspense
+              fallback={
+                <div className="p-4 text-sm text-muted-foreground">Loading…</div>
+              }
+            >
             <Routes>
               <Route path="/" element={<EmptyPane />} />
               <Route path="/k/:kind" element={<KindPage />} />
@@ -47,6 +67,7 @@ export function AppRoutes() {
               <Route path="/metrics" element={<MetricsPage />} />
               <Route path="/search" element={<SearchPage />} />
             </Routes>
+            </Suspense>
           </div>
         </main>
       </div>
