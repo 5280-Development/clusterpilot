@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/api/client";
+import { toast } from "@/stores/toast";
 import type { components } from "@/api/schema";
 
 export type ClusterConnection = components["schemas"]["ClusterConnection"];
@@ -43,7 +44,16 @@ export function useConnect() {
       });
       return unwrap(data, error);
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["clusters"] }),
+    onSuccess: (_d, context) => {
+      qc.invalidateQueries({ queryKey: ["clusters"] });
+      toast({ title: `Connected to ${context}` });
+    },
+    onError: (e, context) =>
+      toast({
+        title: `Connect failed: ${context}`,
+        description: e.message,
+        variant: "error",
+      }),
   });
 }
 

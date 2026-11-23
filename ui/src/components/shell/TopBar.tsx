@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useNavigate } from "react-router";
 import { ChevronDown, HeartPulse, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -45,8 +45,9 @@ export function TopBar() {
   useConnectionStatusBridge();
 
   // Join kubeconfig contexts with live connection state by name.
-  const connByCtx = new Map(
-    (clusters ?? []).map((c) => [c.context, c] as const),
+  const connByCtx = useMemo(
+    () => new Map((clusters ?? []).map((c) => [c.context, c] as const)),
+    [clusters],
   );
   const activeStatus = context ? connByCtx.get(context)?.status : undefined;
 

@@ -36,6 +36,9 @@ const HealthPage = lazy(() =>
 import { SocketContext, wsUrl } from "@/ws/context";
 import { AuthGate } from "@/components/auth/AuthGate";
 import { KvSocket } from "@/ws/client";
+import { CommandPalette } from "@/components/shell/CommandPalette";
+import { Toaster } from "@/components/shell/Toaster";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 
 function EmptyPane() {
   return (
@@ -59,6 +62,7 @@ export function AppRoutes() {
                 <div className="p-4 text-sm text-muted-foreground">Loading…</div>
               }
             >
+            <ErrorBoundary>
             <Routes>
               <Route path="/" element={<EmptyPane />} />
               <Route path="/k/:kind" element={<KindPage />} />
@@ -74,10 +78,13 @@ export function AppRoutes() {
               <Route path="/health" element={<HealthPage />} />
               <Route path="/search" element={<SearchPage />} />
             </Routes>
+            </ErrorBoundary>
             </Suspense>
           </div>
         </main>
       </div>
+      <CommandPalette />
+      <Toaster />
     </div>
   );
 }
