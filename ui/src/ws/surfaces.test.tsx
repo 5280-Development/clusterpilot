@@ -158,6 +158,40 @@ describe("LogsPage", () => {
     await userEvent.click(screen.getByRole("button", { name: "Resume" }));
     expect(await screen.findByText("while-paused")).toBeInTheDocument();
   });
+
+  it("renders the volume histogram above the stream", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const url = input instanceof Request ? input.url : String(input);
+        if (url.includes("/logs/histogram")) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                target: "pods/web",
+                truncated: true,
+                buckets: [
+                  { bucketStart: "t0", count: 5 },
+                  { bucketStart: "t1", count: 50 },
+                ],
+              }),
+              { status: 200 },
+            ),
+          );
+        }
+        return Promise.resolve(new Response("{}", { status: 404 }));
+      }),
+    );
+    const socket = new KvSocket("ws://x/ws");
+    renderLogs(socket);
+
+    const strip = await screen.findByTestId("log-histogram");
+    expect(strip.children[0]?.children).toHaveLength(2);
+    expect(screen.getByText(/histogram truncated/)).toBeInTheDocument();
+    expect(strip.querySelector("[title*='t1']")).toHaveStyle({
+      height: "100%",
+    });
+  });
 });
 
 describe("useConnectionStatusBridge", () => {

@@ -82,6 +82,26 @@ export const useHealth = (ctx: string | null, ns?: string) =>
       ),
   });
 
+/** Per-bucket log-line counts for a pod/workload target (`kind/name`). */
+export const useLogHistogram = (
+  ctx: string | null,
+  target: string | null,
+  ns?: string,
+) =>
+  useQuery({
+    queryKey: ["logHistogram", ctx, target, ns],
+    enabled: !!ctx && !!target,
+    queryFn: async () =>
+      unwrap(
+        ...(await api.GET("/api/clusters/{context}/logs/histogram", {
+          params: {
+            path: { context: ctx! },
+            query: { target: target!, namespace: ns },
+          },
+        }).then((r) => [r.data, r.error] as const)),
+      ),
+  });
+
 export const useMetrics = (ctx: string | null, scope: "pods" | "nodes", ns?: string) =>
   useQuery({
     queryKey: ["metrics", ctx, scope, ns],

@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { CHANNEL_LOGS, type Frame } from "@/ws/client";
 import { useSocket } from "@/ws/context";
 import { useShell } from "@/stores/shell";
+import { useLogHistogram } from "@/hooks/tools";
 
 interface LogLine {
   pod?: string;
@@ -56,6 +57,41 @@ export function LogsPage() {
       namespace={namespace}
       name={name}
     />
+  );
+}
+
+/** Volume strip of log-line counts per time bucket (GET /logs/histogram). */
+function LogHistogramStrip({
+  context,
+  target,
+  namespace,
+}: {
+  context: string | null;
+  target: string;
+  namespace: string;
+}) {
+  const { data } = useLogHistogram(context, target, namespace);
+  const buckets = data?.buckets ?? [];
+  if (buckets.length === 0) return null;
+  const max = Math.max(...buckets.map((b) => b.count ?? 0), 1);
+  return (
+    <div className="border-b px-3 py-1" data-testid="log-histogram">
+      <div className="flex h-10 items-end gap-px">
+        {buckets.map((b, i) => (
+          <div
+            key={i}
+            title={`${b.bucketStart ?? ""} — ${b.count ?? 0} lines`}
+            className="min-w-0 flex-1 rounded-t-sm bg-sky-600/70"
+            style={{ height: `${Math.max(4, ((b.count ?? 0) / max) * 100)}%` }}
+          />
+        ))}
+      </div>
+      {data?.truncated && (
+        <p className="mt-0.5 text-[10px] text-amber-300">
+          histogram truncated (line cap or timeout)
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -143,6 +179,13 @@ function LogStream({
           </span>
         )}
       </div>
+      {context && namespace && name && (
+        <LogHistogramStrip
+          context={context}
+          target={`${kind ?? "pods"}/${name}`}
+          namespace={namespace}
+        />
+      )}
       <pre
         className="min-h-0 flex-1 overflow-auto p-3 font-mono text-xs"
         data-testid="log-output"
