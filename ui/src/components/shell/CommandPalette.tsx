@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { Input } from "@/components/ui/input";
-import { useContexts, useKinds } from "@/hooks/api";
+import { useContexts, useKinds, useSearch } from "@/hooks/api";
 import { useShell } from "@/stores/shell";
 import { useTabs } from "@/stores/tabs";
 import { cn } from "@/lib/utils";
@@ -29,11 +29,14 @@ export function CommandPalette() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [debounced, setDebounced] = useState("");
   const [active, setActive] = useState(0);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { context, namespace, setContext } = useShell();
   const openTab = useTabs((s) => s.openTab);
   const { data: kinds } = useKinds(context);
   const { data: contexts } = useContexts();
+  const { data: hits } = useSearch(context, debounced);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -45,7 +48,11 @@ export function CommandPalette() {
       }
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    const t = timer.current;
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      if (t) clearTimeout(t);
+    };
   }, []);
 
   const items = useMemo<Item[]>(() => {
@@ -71,9 +78,27 @@ export function CommandPalette() {
             navigate(`/k/${k.kind}${namespace ? `?ns=${namespace}` : ""}`);
           },
         });
+    if (query) {
+      for (const h of hits ?? [])
+        if (h.kind && h.name)
+          list.push({
+            key: `hit:${h.kind}/${h.namespace}/${h.name}`,
+            label: `${h.kindName ?? h.kind}/${h.name}`,
+            group: h.namespace ?? "Resources",
+            run: () => {
+              openTab({ kind: h.kind!, namespace: h.namespace ?? undefined });
+              navigate(`/r/${h.kind}/${h.namespace ?? "_all"}/${h.name}`);
+            },
+          });
+    }
     const q = query.toLowerCase();
-    return q ? list.filter((i) => i.label.toLowerCase().includes(q)) : list;
-  }, [kinds, contexts, query, navigate, openTab, namespace, setContext]);
+    return q
+      ? list.filter(
+          (i) =>
+            i.key.startsWith("hit:") || i.label.toLowerCase().includes(q),
+        )
+      : list;
+  }, [kinds, contexts, hits, query, navigate, openTab, namespace, setContext]);
 
   if (!open) return null;
 
@@ -104,8 +129,11 @@ export function CommandPalette() {
             placeholder="Jump to kind, tool, or context…"
             value={query}
             onChange={(e) => {
-              setQuery(e.target.value);
+              const v = e.target.value;
+              setQuery(v);
               setActive(0);
+              if (timer.current) clearTimeout(timer.current);
+              timer.current = setTimeout(() => setDebounced(v), 250);
             }}
             onKeyDown={(e) => {
               if (e.key === "Escape") setOpen(false);

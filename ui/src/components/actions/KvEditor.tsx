@@ -3,6 +3,7 @@ import { Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { apiRequest, type RawTarget } from "@/api/raw";
+import { toast } from "@/stores/toast";
 
 interface KvRow {
   key: string;
@@ -55,8 +56,10 @@ export function KvEditor({ context, target, field, initial, onDone }: Props) {
       { [field]: map },
     );
     setBusy(false);
-    if (res.ok) onDone?.();
-    else setError(res.error ?? `${res.status}`);
+    if (res.ok) {
+      toast({ title: `Updated ${field}: ${target.name}` });
+      onDone?.();
+    } else setError(res.error ?? `${res.status}`);
   };
 
   return (

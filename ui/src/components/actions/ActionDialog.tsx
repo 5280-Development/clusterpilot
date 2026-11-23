@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { apiRequest, type RawTarget } from "@/api/raw";
+import { toast } from "@/stores/toast";
 import type { VerbDef } from "@/lib/verbs";
 
 interface Props {
@@ -58,6 +59,7 @@ export function ActionDialog({ context, target, verb, open = true, onClose, onDo
     );
     setBusy(false);
     if (res.ok) {
+      toast({ title: `${verb.label}: ${target.name}` });
       onSuccess?.(res.data);
       onDone?.();
       onClose?.();

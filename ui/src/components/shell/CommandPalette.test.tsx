@@ -74,4 +74,46 @@ describe("CommandPalette", () => {
       screen.queryByPlaceholderText(/jump to/i),
     ).not.toBeInTheDocument();
   });
+
+  it("shows live resource hits from /search while typing", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    try {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn((input: RequestInfo | URL) => {
+          const url = input instanceof Request ? input.url : String(input);
+          if (url.includes("/search")) {
+            return Promise.resolve(
+              new Response(
+                JSON.stringify([
+                  {
+                    kind: "pods",
+                    kindName: "Pod",
+                    namespace: "default",
+                    name: "web-abc",
+                  },
+                ]),
+                { status: 200 },
+              ),
+            );
+          }
+          return Promise.resolve(
+            new Response(JSON.stringify(KINDS), { status: 200 }),
+          );
+        }),
+      );
+      renderPalette();
+      await user.keyboard("{Meta>}k{/Meta}");
+      const input = await screen.findByPlaceholderText(/jump to/i);
+      await user.type(input, "web");
+      vi.advanceTimersByTime(300);
+
+      const hit = await screen.findByRole("option", { name: /Pod\/web-abc/ });
+      await user.click(hit);
+      expect(useTabs.getState().tabs[0]?.kind).toBe("pods");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
