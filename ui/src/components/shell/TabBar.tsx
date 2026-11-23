@@ -1,11 +1,19 @@
 import { useNavigate } from "react-router";
-import { Pin, PinOff, X } from "lucide-react";
+import { ChevronDown, Pin, PinOff, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTabs } from "@/stores/tabs";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export function TabBar() {
   const navigate = useNavigate();
-  const { tabs, activeId, setActive, closeTab, pinTab } = useTabs();
+  const { tabs, activeId, setActive, closeTab, closeOthers, pinTab } =
+    useTabs();
 
   const tabPath = (kind: string, ns?: string) =>
     `/k/${kind}${ns ? `?ns=${encodeURIComponent(ns)}` : ""}`;
@@ -37,7 +45,7 @@ export function TabBar() {
         <div
           key={t.id}
           className={cn(
-            "flex h-7 items-center gap-0.5 rounded-t-md border-x border-t px-1.5 text-sm",
+            "flex h-7 shrink-0 items-center gap-0.5 rounded-t-md border-x border-t px-1.5 text-sm",
             activeId === t.id
               ? "border-border bg-background text-foreground"
               : "border-transparent text-muted-foreground hover:bg-accent/60",
@@ -74,6 +82,45 @@ export function TabBar() {
           )}
         </div>
       ))}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            aria-label="tab list"
+            className="ml-auto shrink-0 rounded-sm p-1 hover:bg-accent"
+          >
+            <ChevronDown className="size-3.5 text-muted-foreground" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          {tabs.map((t) => (
+            <DropdownMenuItem
+              key={t.id}
+              onSelect={() => activate(t.id, t.kind, t.namespace)}
+            >
+              <span className={cn(t.id === activeId && "font-semibold")}>
+                {t.kind}
+                {t.namespace ? ` · ${t.namespace}` : ""}
+              </span>
+            </DropdownMenuItem>
+          ))}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            disabled={!activeId}
+            onSelect={() => activeId && closeOthers(activeId)}
+          >
+            Close others
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onSelect={() => {
+              for (const t of useTabs.getState().tabs.filter((x) => !x.pinned))
+                closeTab(t.id);
+              navigate("/");
+            }}
+          >
+            Close all unpinned
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
 }

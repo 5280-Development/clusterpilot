@@ -49,9 +49,7 @@ describe("TabBar", () => {
     openTab({ kind: "pods" });
     renderBar();
 
-    await userEvent.click(
-      screen.getByRole("button", { name: /close pods/i }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: /close pods/i }));
 
     expect(useTabs.getState().tabs).toHaveLength(0);
   });
@@ -64,5 +62,40 @@ describe("TabBar", () => {
     await userEvent.click(screen.getByRole("button", { name: /pin pods/i }));
 
     expect(useTabs.getState().tabs[0]?.pinned).toBe(true);
+  });
+});
+
+describe("TabBar overflow", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    useTabs.setState({ tabs: [], activeId: null });
+  });
+
+  it("tab-list menu offers close-others and close-all-unpinned", async () => {
+    const { openTab } = useTabs.getState();
+    openTab({ kind: "pods" });
+    openTab({ kind: "nodes" });
+    openTab({ kind: "configmaps" });
+    useTabs.getState().pinTab("configmaps");
+    useTabs.getState().setActive("pods");
+    renderBar();
+
+    await userEvent.click(screen.getByRole("button", { name: "tab list" }));
+    await userEvent.click(await screen.findByText("Close others"));
+    expect(useTabs.getState().tabs.map((t) => t.kind)).toEqual([
+      "pods",
+      "configmaps",
+    ]);
+
+    await userEvent.click(screen.getByRole("button", { name: "tab list" }));
+    await userEvent.click(await screen.findByText("Close all unpinned"));
+    expect(useTabs.getState().tabs.map((t) => t.kind)).toEqual(["configmaps"]);
+  });
+
+  it("tabs persist to kubeview:tabs", () => {
+    useTabs.getState().openTab({ kind: "pods", namespace: "default" });
+    const raw = JSON.parse(localStorage.getItem("kubeview:tabs")!);
+    expect(raw.state.tabs).toHaveLength(1);
+    expect(raw.state.tabs[0].kind).toBe("pods");
   });
 });
