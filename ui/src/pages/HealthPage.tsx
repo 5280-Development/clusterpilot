@@ -12,9 +12,8 @@ import { useShell } from "@/stores/shell";
 import { cn } from "@/lib/utils";
 
 const SEVERITY_CLASS: Record<string, string> = {
-  error: "text-red-400",
+  critical: "text-red-400",
   warning: "text-amber-300",
-  info: "text-sky-300",
 };
 
 /** Health findings for the cluster, scoped to the active namespace. */

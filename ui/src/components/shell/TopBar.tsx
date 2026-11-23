@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router";
-import { ChevronDown, Search } from "lucide-react";
+import { ChevronDown, HeartPulse, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -17,6 +17,9 @@ import {
   useContexts,
   useNamespaces,
 } from "@/hooks/api";
+import { useHealth } from "@/hooks/tools";
+import { useConnectionStatusBridge } from "@/ws/bridge";
+import { cn } from "@/lib/utils";
 
 function statusDot(status?: string) {
   switch (status) {
@@ -37,11 +40,20 @@ export function TopBar() {
   const { data: clusters } = useClusters();
   const connect = useConnect();
   const { data: namespaces } = useNamespaces(context);
+  const { data: health } = useHealth(context);
+  useConnectionStatusBridge();
 
   // Join kubeconfig contexts with live connection state by name.
   const connByCtx = new Map(
     (clusters ?? []).map((c) => [c.context, c] as const),
   );
+  const activeStatus = context ? connByCtx.get(context)?.status : undefined;
+
+  const findings = (health?.sections ?? []).flatMap((s) => s.items ?? []);
+  const critical = findings.filter(
+    (f) => f.severity === "critical",
+  ).length;
+  const warnings = findings.length - critical;
 
   const pick = (ctx: string) => {
     setContext(ctx);
@@ -55,6 +67,12 @@ export function TopBar() {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="outline" size="sm" className="gap-1.5">
+            {context && (
+              <span
+                className={`size-2 rounded-full ${statusDot(activeStatus)}`}
+                aria-label={`connection ${activeStatus ?? "unknown"}`}
+              />
+            )}
             {context ?? "Select context"}
             <ChevronDown className="size-3.5 opacity-60" />
           </Button>
@@ -115,7 +133,34 @@ export function TopBar() {
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <div className="ml-auto flex w-64 items-center">
+      <div className="ml-auto flex items-center gap-2">
+        <button
+          aria-label="cluster health"
+          title={
+            findings.length
+              ? `${critical} critical, ${warnings} warning`
+              : "Cluster healthy"
+          }
+          className="relative rounded-sm p-1.5 hover:bg-accent"
+          onClick={() => navigate("/health")}
+        >
+          <HeartPulse
+            className={cn(
+              "size-4",
+              critical > 0
+                ? "text-red-400"
+                : warnings > 0
+                  ? "text-amber-300"
+                  : "text-emerald-500",
+            )}
+          />
+          {findings.length > 0 && (
+            <span className="absolute -right-0.5 -top-0.5 rounded-full bg-red-500 px-1 text-[10px] font-medium leading-3 text-white">
+              {findings.length}
+            </span>
+          )}
+        </button>
+        <div className="flex w-64 items-center">
         <Search className="pointer-events-none -mr-6 size-3.5 text-muted-foreground" />
         <Input
           className="pl-7"
@@ -129,6 +174,7 @@ export function TopBar() {
             }
           }}
         />
+        </div>
       </div>
     </header>
   );

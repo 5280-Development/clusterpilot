@@ -7,7 +7,8 @@
 
 export interface Subscription {
   channel: string;
-  context: string;
+  /** Null/omitted = all contexts (wildcard match, e.g. connection-status). */
+  context?: string;
   namespace?: string;
   kind?: string;
   params?: Record<string, unknown>;
@@ -103,7 +104,7 @@ export class KvSocket {
       JSON.stringify({
         type,
         channel: sub.channel,
-        context: sub.context,
+        context: sub.context ?? null,
         namespace: sub.namespace ?? null,
         kind: sub.kind ?? null,
         params: sub.params ?? null,

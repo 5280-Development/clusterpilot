@@ -13,7 +13,11 @@ import { KIND_GROUPS, groupFor, type KindGroup } from "@/lib/kind-groups";
 import { useKinds } from "@/hooks/api";
 import { useShell } from "@/stores/shell";
 import { useTabs } from "@/stores/tabs";
-import { usePrefs } from "@/stores/prefs";
+import {
+  SIDEBAR_MAX_WIDTH,
+  SIDEBAR_MIN_WIDTH,
+  usePrefs,
+} from "@/stores/prefs";
 
 interface KindRowProps {
   kind: string;
@@ -244,8 +248,16 @@ export function Sidebar() {
         role="separator"
         aria-label="resize sidebar"
         aria-orientation="vertical"
-        className="absolute inset-y-0 right-0 w-1 cursor-col-resize hover:bg-accent"
+        aria-valuenow={sidebarWidth}
+        aria-valuemin={SIDEBAR_MIN_WIDTH}
+        aria-valuemax={SIDEBAR_MAX_WIDTH}
+        tabIndex={0}
+        className="absolute inset-y-0 right-0 w-1 cursor-col-resize hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
         onMouseDown={startResize}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowLeft") setSidebarWidth(sidebarWidth - 16);
+          if (e.key === "ArrowRight") setSidebarWidth(sidebarWidth + 16);
+        }}
       />
     </nav>
   );

@@ -131,4 +131,14 @@ describe("Sidebar", () => {
 
     expect(usePrefs.getState().sidebarWidth).toBe(324);
   });
+
+  it("arrow keys on the resize handle adjust width", async () => {
+    renderSidebar();
+    const handle = screen.getByRole("separator", { name: "resize sidebar" });
+
+    fireEvent.keyDown(handle, { key: "ArrowRight" });
+    expect(usePrefs.getState().sidebarWidth).toBe(240);
+    fireEvent.keyDown(handle, { key: "ArrowLeft" });
+    expect(usePrefs.getState().sidebarWidth).toBe(224);
+  });
 });

@@ -1,10 +1,10 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { SocketContext } from "./context";
 import { KvSocket, type Frame } from "./client";
-import { useWatchBridge } from "./bridge";
+import { useConnectionStatusBridge, useWatchBridge } from "./bridge";
 import { LogsPage } from "@/pages/LogsPage";
 import { useShell } from "@/stores/shell";
 import type { components } from "@/api/schema";
@@ -157,5 +157,71 @@ describe("LogsPage", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Resume" }));
     expect(await screen.findByText("while-paused")).toBeInTheDocument();
+  });
+});
+
+describe("useConnectionStatusBridge", () => {
+  beforeEach(() => {
+    FakeSocket.instances = [];
+    vi.stubGlobal("WebSocket", FakeSocket);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  function StatusBridge() {
+    useConnectionStatusBridge();
+    return null;
+  }
+
+  it("wildcard-subscribes and patches the clusters cache on status frames", async () => {
+    const client = qc();
+    client.setQueryData(
+      ["clusters"],
+      [
+        { id: "1", context: "minikube", status: "CONNECTED", protection: "OPEN" },
+        { id: "2", context: "prod", status: "DISCONNECTED", protection: "OPEN" },
+      ],
+    );
+    const socket = new KvSocket("ws://x/ws");
+    render(
+      <QueryClientProvider client={client}>
+        <SocketContext.Provider value={socket}>
+          <StatusBridge />
+        </SocketContext.Provider>
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() =>
+      expect(
+        FakeSocket.instances[0]!.sent.some((s) => {
+          const m = JSON.parse(s) as Record<string, unknown>;
+          return (
+            m.type === "subscribe" &&
+            m.channel === "connection-status" &&
+            m.context === null
+          );
+        }),
+      ).toBe(true),
+    );
+
+    act(() =>
+      FakeSocket.instances[0]!.emit({
+        type: "connection-status",
+        channel: "connection-status",
+        context: "prod",
+        payload: { status: "RECONNECTING" },
+      }),
+    );
+
+    await waitFor(() => {
+      const clusters = client.getQueryData<{ context: string; status: string }[]>([
+        "clusters",
+      ]);
+      expect(clusters?.find((c) => c.context === "prod")?.status).toBe(
+        "RECONNECTING",
+      );
+      expect(clusters?.find((c) => c.context === "minikube")?.status).toBe(
+        "CONNECTED",
+      );
+    });
   });
 });

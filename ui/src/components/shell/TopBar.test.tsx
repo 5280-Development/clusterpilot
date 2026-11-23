@@ -47,6 +47,19 @@ describe("TopBar", () => {
           return jsonResponse({ ok: true });
         if (url.includes("/kinds/namespaces/table"))
           return jsonResponse(NS_TABLE);
+        if (url.includes("/health"))
+          return jsonResponse({
+            context: "minikube",
+            sections: [
+              {
+                category: "failing-pods",
+                items: [
+                  { kind: "pods", name: "web-1", severity: "critical" },
+                  { kind: "pods", name: "web-2", severity: "warning" },
+                ],
+              },
+            ],
+          });
         if (url.endsWith("/api/contexts")) return jsonResponse(CONTEXTS);
         if (url.endsWith("/api/clusters")) return jsonResponse(CLUSTERS);
         return jsonResponse({}, 404);
@@ -101,5 +114,14 @@ describe("TopBar", () => {
     await userEvent.type(input, "deploy{Enter}");
 
     expect(useShell.getState().globalFilter).toBe("deploy");
+  });
+
+  it("shows a health badge with the finding count", async () => {
+    useShell.setState({ context: "minikube" });
+    renderTopBar();
+
+    const btn = await screen.findByRole("button", { name: "cluster health" });
+    await waitFor(() => expect(btn).toHaveTextContent("2"));
+    expect(btn).toHaveAttribute("title", "1 critical, 1 warning");
   });
 });
