@@ -124,4 +124,22 @@ describe("TopBar", () => {
     await waitFor(() => expect(btn).toHaveTextContent("2"));
     expect(btn).toHaveAttribute("title", "1 critical, 1 warning");
   });
+
+  it("auto-reconnects a persisted context that isn't connected", async () => {
+    // A reload restores shell context from kubeview:shell while the server's
+    // cluster list is still empty — the picker must reconnect it.
+    useShell.setState({ context: "prod" });
+    const fetchMock = vi.mocked(fetch);
+    renderTopBar();
+
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(([u]) =>
+          (u instanceof Request ? u.url : String(u)).includes(
+            "/api/clusters/prod/connect",
+          ),
+        ),
+      ).toBe(true),
+    );
+  });
 });

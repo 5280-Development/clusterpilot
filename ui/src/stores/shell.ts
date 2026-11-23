@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { persist } from "zustand/middleware";
 
 interface ShellState {
   context: string | null;
@@ -13,13 +14,23 @@ interface ShellState {
   setMode: (m: "local" | "hosted") => void;
 }
 
-export const useShell = create<ShellState>((set) => ({
-  context: null,
-  namespace: null,
-  mode: null,
-  globalFilter: "",
-  setContext: (context) => set({ context, namespace: null }),
-  setNamespace: (namespace) => set({ namespace }),
-  setGlobalFilter: (globalFilter) => set({ globalFilter }),
-  setMode: (mode) => set({ mode }),
-}));
+export const useShell = create<ShellState>()(
+  persist(
+    (set) => ({
+      context: null,
+      namespace: null,
+      mode: null,
+      globalFilter: "",
+      setContext: (context) => set({ context, namespace: null }),
+      setNamespace: (namespace) => set({ namespace }),
+      setGlobalFilter: (globalFilter) => set({ globalFilter }),
+      setMode: (mode) => set({ mode }),
+    }),
+    {
+      name: "kubeview:shell",
+      // Persist the last selected context/namespace so a reload reconnects;
+      // mode and the filter are session state.
+      partialize: (s) => ({ context: s.context, namespace: s.namespace }),
+    },
+  ),
+);

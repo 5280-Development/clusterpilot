@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router";
 import { ChevronDown, HeartPulse, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -48,6 +49,17 @@ export function TopBar() {
     (clusters ?? []).map((c) => [c.context, c] as const),
   );
   const activeStatus = context ? connByCtx.get(context)?.status : undefined;
+
+  // A persisted context survives reload, but the server-side connection does
+  // not — reconnect once the cluster list resolves and it isn't already up.
+  const attempted = useRef<string | null>(null);
+  useEffect(() => {
+    if (!context || !clusters || connect.isPending) return;
+    if (connByCtx.get(context)?.status === "CONNECTED") return;
+    if (attempted.current === context) return;
+    attempted.current = context;
+    connect.mutate(context);
+  }, [context, clusters, connByCtx, connect]);
 
   const findings = (health?.sections ?? []).flatMap((s) => s.items ?? []);
   const critical = findings.filter(
