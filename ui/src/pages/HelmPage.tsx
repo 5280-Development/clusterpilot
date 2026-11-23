@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -39,10 +39,30 @@ export function HelmPage() {
     qc.invalidateQueries({ queryKey: ["helm", context] });
   };
 
+  const [form, setForm] = useState({ name: "", namespace: "", chart: "", values: "" });
+
   return (
-    <div className="flex h-full flex-col">
-      <div className="flex items-center gap-2 border-b px-3 py-2 text-sm font-medium">
+    <div className="flex h-full flex-col overflow-auto">
+      <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2 text-sm font-medium">
         Helm releases
+        <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="release" className="h-7 w-28" aria-label="release" />
+        <Input value={form.namespace} onChange={(e) => setForm({ ...form, namespace: e.target.value })} placeholder="namespace" className="h-7 w-28" aria-label="namespace" />
+        <Input value={form.chart} onChange={(e) => setForm({ ...form, chart: e.target.value })} placeholder="chart" className="h-7 w-36" aria-label="chart" />
+        <Input value={form.values} onChange={(e) => setForm({ ...form, values: e.target.value })} placeholder="values (yaml, optional)" className="h-7 w-44" aria-label="values" />
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() =>
+            doOp("install", {
+              name: form.name,
+              namespace: form.namespace,
+              chart: form.chart,
+              ...(form.values ? { values: form.values } : {}),
+            })
+          }
+        >
+          Install
+        </Button>
         {op && (
           <span className="text-xs text-muted-foreground" data-testid="op-status">
             op {op.op}: {op.state}
@@ -64,7 +84,14 @@ export function HelmPage() {
         <TableBody>
           {(releases ?? []).map((r) => (
             <TableRow key={`${r.namespace}/${r.name}`}>
-              <TableCell>{r.name}</TableCell>
+              <TableCell>
+                <Link
+                  to={`/helm/${r.namespace}/${r.name}`}
+                  className="text-sky-400 hover:underline"
+                >
+                  {r.name}
+                </Link>
+              </TableCell>
               <TableCell>{r.namespace}</TableCell>
               <TableCell>
                 {r.chart}-{r.chartVersion}
@@ -98,6 +125,7 @@ export function HelmDetailPage() {
   const [opId, setOpId] = useState<string | null>(null);
   const { data: op } = useHelmOp(context, opId);
   const [revision, setRevision] = useState("");
+  const [upgradeChart, setUpgradeChart] = useState("");
 
   const doOp = async (o: Op, body: Record<string, unknown>) => {
     if (!context) return;
@@ -117,7 +145,27 @@ export function HelmDetailPage() {
           op {op.op}: {op.state}
         </p>
       )}
-      <div className="my-2 flex gap-2">
+      <div className="my-2 flex flex-wrap gap-2">
+        <Input
+          value={upgradeChart}
+          onChange={(e) => setUpgradeChart(e.target.value)}
+          placeholder="chart (upgrade)"
+          className="h-7 w-36"
+          aria-label="upgrade chart"
+        />
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() =>
+            doOp("upgrade", {
+              name,
+              namespace,
+              chart: upgradeChart || r?.chart,
+            })
+          }
+        >
+          Upgrade
+        </Button>
         <Input
           value={revision}
           onChange={(e) => setRevision(e.target.value)}

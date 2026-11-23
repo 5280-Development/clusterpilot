@@ -19,9 +19,11 @@ interface Props {
   open?: boolean;
   onClose?: () => void;
   onDone?: () => void;
+  /** response data on success — e.g. debug returns the container name */
+  onSuccess?: (data: unknown) => void;
 }
 
-export function ActionDialog({ context, target, verb, open = true, onClose, onDone }: Props) {
+export function ActionDialog({ context, target, verb, open = true, onClose, onDone, onSuccess }: Props) {
   const [values, setValues] = useState<Record<string, string | boolean>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -56,6 +58,7 @@ export function ActionDialog({ context, target, verb, open = true, onClose, onDo
     );
     setBusy(false);
     if (res.ok) {
+      onSuccess?.(res.data);
       onDone?.();
       onClose?.();
     } else {

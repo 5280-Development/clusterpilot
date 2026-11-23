@@ -126,6 +126,18 @@ export function RowActionsMenu({ context, target, protection, labels, annotation
           verb={active}
           onDone={onDone}
           onClose={() => setActive(null)}
+          onSuccess={
+            // Debug (REQ-007.5): the accepted ephemeral container becomes the
+            // exec target — follow through to a terminal on it.
+            active.id === "debug"
+              ? (data) =>
+                  navigate(
+                    `/exec/pods/${target.namespace ?? "_all"}/${target.name}?container=${encodeURIComponent(
+                      (data as { name?: string })?.name ?? "",
+                    )}`,
+                  )
+              : undefined
+          }
         />
       )}
     </>

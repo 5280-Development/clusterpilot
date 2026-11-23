@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useParams } from "react-router";
+import { useParams, useSearchParams } from "react-router";
 import { Input } from "@/components/ui/input";
 import { CHANNEL_ATTACH, CHANNEL_EXEC, type Frame } from "@/ws/client";
 import { useSocket } from "@/ws/context";
@@ -33,7 +33,8 @@ export function ExecPage() {
   const context = useShell((s) => s.context);
   const attach = kind === "attach";
   const channel = attach ? CHANNEL_ATTACH : CHANNEL_EXEC;
-  const [container, setContainer] = useState("");
+  const [params] = useSearchParams();
+  const [container, setContainer] = useState(params.get("container") ?? "");
 
   return (
     <Terminal
