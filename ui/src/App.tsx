@@ -66,7 +66,7 @@ export function AppRoutes() {
         <Sidebar />
         <main className="flex min-w-0 flex-1 flex-col">
           <TabBar />
-          <div className="min-h-0 flex-1 overflow-auto">
+          <div className="min-h-0 flex-1 overflow-hidden">
             <Suspense
               fallback={
                 <div className="p-4 text-sm text-muted-foreground">Loading…</div>

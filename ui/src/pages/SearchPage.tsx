@@ -31,7 +31,7 @@ export function SearchPage() {
   };
 
   return (
-    <div className="p-3 text-sm">
+    <div className="h-full overflow-auto p-3 text-sm">
       <h1 className="mb-3 text-base font-semibold">
         Search results for &ldquo;{q}&rdquo;
       </h1>

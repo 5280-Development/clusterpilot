@@ -44,7 +44,7 @@ export function CpPage() {
   };
 
   return (
-    <div className="h-full p-4 text-sm">
+    <div className="h-full overflow-auto p-4 text-sm">
       <h2 className="font-medium">Copy files — {namespace}/{name}</h2>
       <div className="my-3 flex items-center gap-2">
         <Input
