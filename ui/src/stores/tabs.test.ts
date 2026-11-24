@@ -50,3 +50,44 @@ describe("tab store", () => {
     expect(useTabs.getState().tabs).toHaveLength(1);
   });
 });
+
+describe("pin/unpin", () => {
+  beforeEach(() => {
+    useTabs.setState({ tabs: [], activeId: null });
+  });
+
+  it("unpins a pinned tab", () => {
+    const { openTab, pinTab } = useTabs.getState();
+    const id = openTab({ kind: "pods" });
+    pinTab(id);
+    expect(useTabs.getState().tabs[0]?.pinned).toBe(true);
+
+    pinTab(id);
+    expect(useTabs.getState().tabs[0]?.pinned).toBe(false);
+  });
+
+  it("pinned tabs order ahead of unpinned", () => {
+    const { openTab, pinTab } = useTabs.getState();
+    openTab({ kind: "pods" });
+    const svc = openTab({ kind: "services" });
+    openTab({ kind: "nodes" });
+
+    pinTab(svc);
+
+    expect(useTabs.getState().tabs.map((t) => t.kind)).toEqual([
+      "services",
+      "pods",
+      "nodes",
+    ]);
+  });
+
+  it("refuses to close a pinned tab", () => {
+    const { openTab, pinTab, closeTab } = useTabs.getState();
+    const id = openTab({ kind: "pods" });
+    pinTab(id);
+
+    closeTab(id);
+
+    expect(useTabs.getState().tabs).toHaveLength(1);
+  });
+});

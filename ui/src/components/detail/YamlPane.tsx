@@ -78,9 +78,21 @@ export function YamlPane({ context, kind, namespace, name, yaml, onSaved }: Prop
         <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           YAML
         </span>
-        <Button size="sm" onClick={save} disabled={busy}>
-          {busy ? "Saving…" : "Save"}
-        </Button>
+        <div className="flex items-center gap-1">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              void navigator.clipboard.writeText(text);
+              setStatus("Copied to clipboard.");
+            }}
+          >
+            Copy
+          </Button>
+          <Button size="sm" onClick={save} disabled={busy}>
+            {busy ? "Saving…" : "Save"}
+          </Button>
+        </div>
       </div>
       <div className="min-h-0 flex-1 overflow-auto text-xs [&_.cm-editor]:h-full [&_.cm-scroller]:font-mono">
         <CodeMirror

@@ -115,16 +115,16 @@ function KindRow({
         </button>
       </div>
       {expanded && (
-        <div className="ml-6 border-l border-border/60 pl-1">
+        <div className="ml-5 border-l border-border">
           {rows.length === 0 && (
-            <p className="px-2 py-0.5 text-xs text-muted-foreground">
+            <p className="pl-3 pr-1 py-0.5 text-xs text-muted-foreground">
               {table ? "none" : "loading…"}
             </p>
           )}
           {rows.map((r) => (
             <button
               key={r.uid ?? `${r.namespace}/${r.name}`}
-              className="flex w-full truncate rounded-sm px-2 py-0.5 text-left text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
+              className="relative flex w-full truncate rounded-sm py-0.5 pl-3 pr-1 text-left text-xs text-muted-foreground before:absolute before:left-0 before:top-1/2 before:h-px before:w-2.5 before:bg-border hover:bg-accent hover:text-foreground"
               title={r.namespace ? `${r.namespace}/${r.name}` : r.name}
               onClick={() =>
                 r.name && onOpenResource(kind, r.namespace ?? undefined, r.name)
@@ -134,7 +134,7 @@ function KindRow({
             </button>
           ))}
           {(table?.rows?.length ?? 0) > MAX_TREE_CHILDREN && (
-            <p className="px-2 py-0.5 text-[10px] text-muted-foreground">
+            <p className="pl-3 pr-1 py-0.5 text-[10px] text-muted-foreground">
               +{(table?.rows?.length ?? 0) - MAX_TREE_CHILDREN} more — open the
               list view
             </p>
@@ -282,14 +282,17 @@ export function Sidebar() {
               collapsed={collapsed.includes("Favorites")}
               onToggle={() => toggleCollapsed("Favorites")}
             />
-            {!collapsed.includes("Favorites") &&
-              favoriteKinds.map((k) => (
-                <KindRow
-                  key={k.kind}
-                  label={k.kindName ?? k.kind ?? ""}
-                  {...rowProps(k.kind ?? "")}
-                />
-              ))}
+            {!collapsed.includes("Favorites") && (
+              <div className="ml-3.5 border-l border-border/60 pl-1">
+                {favoriteKinds.map((k) => (
+                  <KindRow
+                    key={k.kind}
+                    label={k.kindName ?? k.kind ?? ""}
+                    {...rowProps(k.kind ?? "")}
+                  />
+                ))}
+              </div>
+            )}
           </section>
         )}
         {KIND_GROUPS.map((group) => {
@@ -303,14 +306,17 @@ export function Sidebar() {
                 collapsed={isCollapsed}
                 onToggle={() => toggleCollapsed(group)}
               />
-              {!isCollapsed &&
-                items.map((k) => (
-                  <KindRow
-                    key={k.kind}
-                    label={k.kindName ?? k.kind ?? ""}
-                    {...rowProps(k.kind ?? "")}
-                  />
-                ))}
+              {!isCollapsed && (
+                <div className="ml-3.5 border-l border-border/60 pl-1">
+                  {items.map((k) => (
+                    <KindRow
+                      key={k.kind}
+                      label={k.kindName ?? k.kind ?? ""}
+                      {...rowProps(k.kind ?? "")}
+                    />
+                  ))}
+                </div>
+              )}
             </section>
           );
         })}
@@ -320,25 +326,28 @@ export function Sidebar() {
             collapsed={collapsed.includes("Tools")}
             onToggle={() => toggleCollapsed("Tools")}
           />
-          {!collapsed.includes("Tools") &&
-            (
-              [
-                ["Namespaces", "/namespaces"],
-                ["Kubeconfigs", "/kubeconfigs"],
-                ["Helm", "/helm"],
-                ["Port forwards", "/forwards"],
-                ["Metrics", "/metrics"],
-                ["Health", "/health"],
-              ] as [string, string][]
-            ).map(([label, to]) => (
-              <button
-                key={to}
-                className="flex w-full rounded-sm px-2 py-0.5 text-left text-sm hover:bg-accent"
-                onClick={() => navigate(to)}
-              >
-                {label}
-              </button>
-            ))}
+          {!collapsed.includes("Tools") && (
+            <div className="ml-3.5 border-l border-border/60 pl-1">
+              {(
+                [
+                  ["Namespaces", "/namespaces"],
+                  ["Kubeconfigs", "/kubeconfigs"],
+                  ["Helm", "/helm"],
+                  ["Port forwards", "/forwards"],
+                  ["Metrics", "/metrics"],
+                  ["Health", "/health"],
+                ] as [string, string][]
+              ).map(([label, to]) => (
+                <button
+                  key={to}
+                  className="relative flex w-full rounded-sm py-0.5 pl-3 pr-1 text-left text-sm before:absolute before:left-0 before:top-1/2 before:h-px before:w-2 before:bg-border/60 hover:bg-accent"
+                  onClick={() => navigate(to)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
         </section>
       </div>
       <div

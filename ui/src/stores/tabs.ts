@@ -41,6 +41,7 @@ export const useTabs = create<TabsState>()(
 
       closeTab: (id) =>
         set((s) => {
+          if (s.tabs.find((t) => t.id === id)?.pinned) return s;
           const idx = s.tabs.findIndex((t) => t.id === id);
           const tabs = s.tabs.filter((t) => t.id !== id);
           const activeId =
@@ -57,9 +58,15 @@ export const useTabs = create<TabsState>()(
         })),
 
       pinTab: (id) =>
-        set((s) => ({
-          tabs: s.tabs.map((t) => (t.id === id ? { ...t, pinned: true } : t)),
-        })),
+        set((s) => {
+          const tab = s.tabs.find((t) => t.id === id);
+          if (!tab) return s;
+          const rest = s.tabs.filter((t) => t.id !== id);
+          const split = rest.findIndex((t) => !t.pinned);
+          const idx = split === -1 ? rest.length : split;
+          const updated = { ...tab, pinned: !tab.pinned };
+          return { tabs: [...rest.slice(0, idx), updated, ...rest.slice(idx)] };
+        }),
 
       setActive: (id) => set({ activeId: id }),
     }),

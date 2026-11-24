@@ -83,8 +83,8 @@ describe("TabBar overflow", () => {
     await userEvent.click(screen.getByRole("button", { name: "tab list" }));
     await userEvent.click(await screen.findByText("Close others"));
     expect(useTabs.getState().tabs.map((t) => t.kind)).toEqual([
-      "pods",
       "configmaps",
+      "pods",
     ]);
 
     await userEvent.click(screen.getByRole("button", { name: "tab list" }));
