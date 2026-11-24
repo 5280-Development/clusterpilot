@@ -17,6 +17,32 @@ import { SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH, usePrefs } from "@/stores/prefs";
 
 const MAX_TREE_CHILDREN = 100;
 
+/** Collapsible branch header shared by Favorites, kind groups, and Tools. */
+function SectionHeader({
+  label,
+  collapsed,
+  onToggle,
+}: {
+  label: string;
+  collapsed: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      className="flex w-full items-center gap-1 px-2 py-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground hover:text-foreground"
+      aria-label={label.toLowerCase()}
+      onClick={onToggle}
+    >
+      {collapsed ? (
+        <ChevronRight className="size-3" />
+      ) : (
+        <ChevronDown className="size-3" />
+      )}
+      {label}
+    </button>
+  );
+}
+
 interface KindRowProps {
   kind: string;
   label: string;
@@ -125,7 +151,6 @@ export function Sidebar() {
   const openTab = useTabs((s) => s.openTab);
   const {
     favorites,
-    recents,
     collapsed,
     toggleCollapsed,
     pushRecent,
@@ -210,10 +235,6 @@ export function Sidebar() {
   const favoriteKinds = filtered.filter((k) =>
     favorites.includes(k.kind ?? ""),
   );
-  const recentKinds = recents
-    .map((r) => filtered.find((k) => k.kind === r))
-    .filter((k): k is NonNullable<typeof k> => !!k)
-    .slice(0, 5);
 
   if (sidebarCollapsed) {
     return (
@@ -256,30 +277,19 @@ export function Sidebar() {
       <div className="flex-1 overflow-y-auto px-1 pb-2">
         {favoriteKinds.length > 0 && (
           <section>
-            <h3 className="px-2 py-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Favorites
-            </h3>
-            {favoriteKinds.map((k) => (
-              <KindRow
-                key={k.kind}
-                label={k.kindName ?? k.kind ?? ""}
-                {...rowProps(k.kind ?? "")}
-              />
-            ))}
-          </section>
-        )}
-        {recentKinds.length > 0 && (
-          <section>
-            <h3 className="px-2 py-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Recents
-            </h3>
-            {recentKinds.map((k) => (
-              <KindRow
-                key={k.kind}
-                label={k.kindName ?? k.kind ?? ""}
-                {...rowProps(k.kind ?? "")}
-              />
-            ))}
+            <SectionHeader
+              label="Favorites"
+              collapsed={collapsed.includes("Favorites")}
+              onToggle={() => toggleCollapsed("Favorites")}
+            />
+            {!collapsed.includes("Favorites") &&
+              favoriteKinds.map((k) => (
+                <KindRow
+                  key={k.kind}
+                  label={k.kindName ?? k.kind ?? ""}
+                  {...rowProps(k.kind ?? "")}
+                />
+              ))}
           </section>
         )}
         {KIND_GROUPS.map((group) => {
@@ -288,18 +298,11 @@ export function Sidebar() {
           const isCollapsed = collapsed.includes(group);
           return (
             <section key={group}>
-              <button
-                className="flex w-full items-center gap-1 px-2 py-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground hover:text-foreground"
-                aria-label={group.toLowerCase()}
-                onClick={() => toggleCollapsed(group)}
-              >
-                {isCollapsed ? (
-                  <ChevronRight className="size-3" />
-                ) : (
-                  <ChevronDown className="size-3" />
-                )}
-                {group}
-              </button>
+              <SectionHeader
+                label={group}
+                collapsed={isCollapsed}
+                onToggle={() => toggleCollapsed(group)}
+              />
               {!isCollapsed &&
                 items.map((k) => (
                   <KindRow
@@ -312,27 +315,30 @@ export function Sidebar() {
           );
         })}
         <section>
-          <h3 className="px-2 py-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Tools
-          </h3>
-          {(
-            [
-              ["Namespaces", "/namespaces"],
-              ["Kubeconfigs", "/kubeconfigs"],
-              ["Helm", "/helm"],
-              ["Port forwards", "/forwards"],
-              ["Metrics", "/metrics"],
-              ["Health", "/health"],
-            ] as [string, string][]
-          ).map(([label, to]) => (
-            <button
-              key={to}
-              className="flex w-full rounded-sm px-2 py-0.5 text-left text-sm hover:bg-accent"
-              onClick={() => navigate(to)}
-            >
-              {label}
-            </button>
-          ))}
+          <SectionHeader
+            label="Tools"
+            collapsed={collapsed.includes("Tools")}
+            onToggle={() => toggleCollapsed("Tools")}
+          />
+          {!collapsed.includes("Tools") &&
+            (
+              [
+                ["Namespaces", "/namespaces"],
+                ["Kubeconfigs", "/kubeconfigs"],
+                ["Helm", "/helm"],
+                ["Port forwards", "/forwards"],
+                ["Metrics", "/metrics"],
+                ["Health", "/health"],
+              ] as [string, string][]
+            ).map(([label, to]) => (
+              <button
+                key={to}
+                className="flex w-full rounded-sm px-2 py-0.5 text-left text-sm hover:bg-accent"
+                onClick={() => navigate(to)}
+              >
+                {label}
+              </button>
+            ))}
         </section>
       </div>
       <div

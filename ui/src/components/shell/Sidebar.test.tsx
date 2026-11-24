@@ -30,7 +30,11 @@ function renderSidebar() {
 describe("Sidebar", () => {
   beforeEach(() => {
     localStorage.clear();
-    useShell.setState({ context: "minikube", namespace: null, globalFilter: "" });
+    useShell.setState({
+      context: "minikube",
+      namespace: null,
+      globalFilter: "",
+    });
     useTabs.setState({ tabs: [], activeId: null });
     usePrefs.setState({
       favorites: [],
@@ -42,9 +46,7 @@ describe("Sidebar", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(() =>
-        Promise.resolve(
-          new Response(JSON.stringify(KINDS), { status: 200 }),
-        ),
+        Promise.resolve(new Response(JSON.stringify(KINDS), { status: 200 })),
       ),
     );
   });
@@ -98,12 +100,22 @@ describe("Sidebar", () => {
     expect(usePrefs.getState().collapsed).toContain("Workloads");
   });
 
-  it("renders the Tools section after the kind groups", async () => {
+  it("renders the Tools branch after the kind groups", async () => {
     renderSidebar();
     await screen.findByText("Pod");
     const tree = screen.getByRole("navigation", { name: "kinds" });
-    const headers = [...tree.querySelectorAll("h3")].map((h) => h.textContent);
+    const headers = [...tree.querySelectorAll("section")].map(
+      (s) => s.querySelector("button")?.textContent,
+    );
     expect(headers[headers.length - 1]).toBe("Tools");
+  });
+
+  it("collapsing the Tools branch hides its items", async () => {
+    renderSidebar();
+    await screen.findByText("Pod");
+    await userEvent.click(screen.getByRole("button", { name: /^tools$/i }));
+    expect(usePrefs.getState().collapsed).toContain("Tools");
+    expect(screen.queryByText("Helm")).not.toBeInTheDocument();
   });
 
   it("collapse button hides the tree; expand restores it", async () => {
