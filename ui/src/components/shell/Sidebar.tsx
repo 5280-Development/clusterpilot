@@ -182,6 +182,10 @@ export function Sidebar() {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
 
   const open = (kind: string) => {
+    if (kind === "namespaces") {
+      navigate("/namespaces");
+      return;
+    }
     openTab({ kind, namespace: namespace ?? undefined });
     pushRecent(kind);
     navigate(`/k/${kind}${namespace ? `?ns=${namespace}` : ""}`);
@@ -330,7 +334,6 @@ export function Sidebar() {
             <div className="ml-3.5 border-l border-border/60 pl-1">
               {(
                 [
-                  ["Namespaces", "/namespaces"],
                   ["Kubeconfigs", "/kubeconfigs"],
                   ["Helm", "/helm"],
                   ["Port forwards", "/forwards"],

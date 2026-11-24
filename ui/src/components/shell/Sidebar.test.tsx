@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Route, Routes } from "react-router";
 import { Sidebar } from "./Sidebar";
 import { useShell } from "@/stores/shell";
 import { useTabs } from "@/stores/tabs";
@@ -12,6 +12,7 @@ const KINDS = [
   { kind: "pods", kindName: "Pod", namespaced: true },
   { kind: "services", kindName: "Service", namespaced: true },
   { kind: "nodes", kindName: "Node", namespaced: false },
+  { kind: "namespaces", kindName: "Namespace", namespaced: false },
 ];
 
 function renderSidebar() {
@@ -198,5 +199,55 @@ describe("kind tree expansion", () => {
 
     await userEvent.click(screen.getByText("web-1"));
     expect(useTabs.getState().tabs[0]?.kind).toBe("pods");
+  });
+});
+
+describe("namespaces leaf", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    useShell.setState({ context: "minikube", namespace: null, globalFilter: "" });
+    useTabs.setState({ tabs: [], activeId: null });
+    usePrefs.setState({
+      favorites: [],
+      recents: [],
+      collapsed: [],
+      sidebarWidth: 224,
+      sidebarCollapsed: false,
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() =>
+        Promise.resolve(new Response(JSON.stringify(KINDS), { status: 200 })),
+      ),
+    );
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("opens the namespaces overview page, not a kind tab", async () => {
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={["/"]}>
+          <Routes>
+            <Route path="/" element={<Sidebar />} />
+            <Route path="/namespaces" element={<div>NS OVERVIEW</div>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    await userEvent.click(await screen.findByText("Namespace"));
+
+    expect(await screen.findByText("NS OVERVIEW")).toBeInTheDocument();
+    expect(useTabs.getState().tabs).toHaveLength(0);
+  });
+
+  it("no longer appears under Tools", async () => {
+    renderSidebar();
+    await screen.findByText("Pod");
+    expect(screen.queryByText("Namespaces")).not.toBeInTheDocument();
   });
 });
