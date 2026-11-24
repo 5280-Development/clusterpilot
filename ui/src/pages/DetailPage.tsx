@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useParams } from "react-router";
+import { useMemo, useState } from "react";
+import { Link, useParams } from "react-router";
 import { FileCode } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/table";
 import { YamlPane } from "@/components/detail/YamlPane";
 import { RowActionsMenu } from "@/components/actions/RowActionsMenu";
-import { useClusters, useDetail } from "@/hooks/api";
+import { useClusters, useDetail, useKinds } from "@/hooks/api";
 import { useShell } from "@/stores/shell";
 import { cn } from "@/lib/utils";
 
@@ -38,7 +38,20 @@ export function DetailPage() {
   const ns = namespace === "_all" ? undefined : namespace;
   const { data: d, isLoading, error, refetch } = useDetail(context, kind, ns, name);
   const { data: clusters } = useClusters();
+  const { data: kinds } = useKinds(context);
   const protection = clusters?.find((c) => c.context === context)?.protection;
+
+  // kindName → plural kind, for owner-reference links.
+  const plural = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const k of kinds ?? []) {
+      if (k.kind) {
+        m.set(k.kind, k.kind);
+        if (k.kindName) m.set(k.kindName, k.kind);
+      }
+    }
+    return m;
+  }, [kinds]);
 
   if (isLoading)
     return <div className="p-4 text-sm text-muted-foreground">Loading…</div>;
@@ -140,9 +153,24 @@ export function DetailPage() {
               d.metadata.ownerReferences.length > 0 && (
                 <p className="mt-2 text-xs text-muted-foreground">
                   Owner:{" "}
-                  {d.metadata.ownerReferences
-                    .map((o) => `${o.kind}/${o.name}`)
-                    .join(", ")}
+                  {d.metadata.ownerReferences.map((o, i) => {
+                    const pk = o.kind ? plural.get(o.kind) : undefined;
+                    return (
+                      <span key={`${o.uid ?? o.name ?? i}`}>
+                        {i > 0 && ", "}
+                        {pk && o.name ? (
+                          <Link
+                            to={`/r/${pk}/${ns ?? "_all"}/${o.name}`}
+                            className="text-sky-400 hover:underline"
+                          >
+                            {o.kind}/{o.name}
+                          </Link>
+                        ) : (
+                          `${o.kind}/${o.name}`
+                        )}
+                      </span>
+                    );
+                  })}
                 </p>
               )}
           </Section>
@@ -194,7 +222,13 @@ export function DetailPage() {
                 <TableBody>
                   {d.events.map((e) => (
                     <TableRow key={e.uid}>
-                      <TableCell>{e.type}</TableCell>
+                      <TableCell
+                        className={cn(
+                          e.type === "Warning" && "text-amber-300",
+                        )}
+                      >
+                        {e.type}
+                      </TableCell>
                       <TableCell>{e.reason}</TableCell>
                       <TableCell className="max-w-96 truncate">
                         {e.message}

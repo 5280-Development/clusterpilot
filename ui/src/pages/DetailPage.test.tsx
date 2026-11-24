@@ -30,6 +30,7 @@ const DETAIL = {
   ],
   events: [
     { uid: "e1", type: "Normal", reason: "Started", message: "Started container", count: 1 },
+    { uid: "e2", type: "Warning", reason: "BackOff", message: "Back-off restarting", count: 3 },
   ],
 };
 
@@ -59,6 +60,20 @@ describe("DetailPage", () => {
           return Promise.resolve(
             new Response(JSON.stringify(DETAIL), { status: 200 }),
           );
+        if (url.includes("/kinds") && !url.includes("/table"))
+          return Promise.resolve(
+            new Response(
+              JSON.stringify([
+                { kind: "pods", kindName: "Pod", namespaced: true },
+                {
+                  kind: "replicasets",
+                  kindName: "ReplicaSet",
+                  namespaced: true,
+                },
+              ]),
+              { status: 200 },
+            ),
+          );
         return Promise.resolve(new Response("{}", { status: 404 }));
       }),
     );
@@ -82,5 +97,20 @@ describe("DetailPage", () => {
     expect(screen.getByText("app=web")).toBeInTheDocument();
     expect(screen.getByText("Ready")).toBeInTheDocument();
     expect(screen.getByText("Started container")).toBeInTheDocument();
+  });
+
+  it("links owner references to the owner's detail view", async () => {
+    renderDetail();
+    const link = await screen.findByRole("link", {
+      name: "ReplicaSet/web-abc",
+    });
+    expect(link).toHaveAttribute("href", "/r/replicasets/default/web-abc");
+  });
+
+  it("colors Warning events amber", async () => {
+    renderDetail();
+    await screen.findByText("web-1");
+    expect(screen.getByText("Warning")).toHaveClass("text-amber-300");
+    expect(screen.getByText("Normal")).not.toHaveClass("text-amber-300");
   });
 });
