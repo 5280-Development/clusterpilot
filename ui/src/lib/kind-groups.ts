@@ -1,14 +1,14 @@
 /** Kubernetes kind → sidebar group taxonomy (kubectl-style groupings). */
 
 export const KIND_GROUPS = [
+  "Cluster",
   "Workloads",
+  "Config",
   "Network",
   "Storage",
-  "Config",
   "Security",
-  "Cluster",
   "Helm",
-  "Other",
+  "CRD",
 ] as const;
 
 export type KindGroup = (typeof KIND_GROUPS)[number];
@@ -56,15 +56,16 @@ const KIND_TO_GROUP: Record<string, KindGroup> = {
   nodes: "Cluster",
   namespaces: "Cluster",
   events: "Cluster",
-  customresourcedefinitions: "Cluster",
   apiservices: "Cluster",
   leases: "Cluster",
   mutatingwebhookconfigurations: "Cluster",
   validatingwebhookconfigurations: "Cluster",
   // Helm
   helmreleases: "Helm",
+  // CRD
+  customresourcedefinitions: "CRD",
 };
 
 export function groupFor(kind: string): KindGroup {
-  return KIND_TO_GROUP[kind] ?? "Other";
+  return KIND_TO_GROUP[kind] ?? "CRD";
 }
