@@ -152,7 +152,7 @@ export function ResourceTable({ model, kind, onRowClick }: Props) {
       </div>
       <div className="min-h-0 flex-1 overflow-auto">
         <Table>
-          <TableHeader className="sticky top-0 bg-card">
+          <TableHeader>
             {table.getHeaderGroups().map((hg) => (
               <TableRow key={hg.id} className="hover:bg-transparent">
                 {hg.headers.map((h) => (
