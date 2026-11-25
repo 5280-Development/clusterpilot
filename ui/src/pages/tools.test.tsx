@@ -144,6 +144,22 @@ describe("HealthPage", () => {
             ],
           },
         ],
+        kinds: [
+          {
+            kind: "pods",
+            total: 10,
+            healthy: 8,
+            unhealthy: 2,
+            eventsByType: { Warning: 3, Normal: 14 },
+          },
+          {
+            kind: "deployments",
+            total: 4,
+            healthy: 4,
+            unhealthy: 0,
+            eventsByType: {},
+          },
+        ],
       },
     });
     renderAt(<HealthPage />, "/health", "/health");
@@ -152,6 +168,20 @@ describe("HealthPage", () => {
     expect(screen.getByRole("link", { name: "pods/web-1" })).toHaveAttribute(
       "href",
       "/r/pods/default/web-1",
+    );
+
+    // Per-kind cards: totals, healthy/unhealthy split, event severities.
+    const podsCard = screen.getByRole("link", { name: /8 healthy/ });
+    expect(podsCard).toHaveAttribute("href", "/k/pods");
+    expect(within(podsCard).getByText("10")).toBeInTheDocument();
+    expect(within(podsCard).getByText("8 healthy")).toBeInTheDocument();
+    expect(within(podsCard).getByText("2 unhealthy")).toHaveClass("text-red-400");
+    expect(within(podsCard).getByText("3 Warning")).toHaveClass("text-amber-300");
+    expect(within(podsCard).getByText("14 Normal")).toBeInTheDocument();
+
+    const deployCard = screen.getByRole("link", { name: /deployments/ });
+    expect(within(deployCard).getByText("0 unhealthy")).toHaveClass(
+      "text-muted-foreground",
     );
   });
 });

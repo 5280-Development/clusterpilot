@@ -1894,6 +1894,7 @@ export interface components {
         HealthSummary: {
             context?: string;
             sections?: components["schemas"]["Section"][];
+            kinds?: components["schemas"]["KindHealth"][];
         };
         Item: {
             context?: string;
@@ -1903,6 +1904,18 @@ export interface components {
             severity?: string;
             reason?: string;
             message?: string;
+        };
+        KindHealth: {
+            kind?: string;
+            /** Format: int64 */
+            total?: number;
+            /** Format: int64 */
+            healthy?: number;
+            /** Format: int64 */
+            unhealthy?: number;
+            eventsByType?: {
+                [key: string]: number;
+            };
         };
         Section: {
             category?: string;

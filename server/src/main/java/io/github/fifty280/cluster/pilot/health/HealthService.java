@@ -5,24 +5,35 @@ import io.github.fifty280.cluster.pilot.cluster.ClusterConnectionManager.Unknown
 import io.github.fifty280.cluster.pilot.cluster.ClusterSession;
 import io.github.fifty280.cluster.pilot.health.dto.HealthSummary;
 import io.github.fifty280.cluster.pilot.health.dto.HealthSummary.Item;
+import io.github.fifty280.cluster.pilot.health.dto.HealthSummary.KindHealth;
 import io.github.fifty280.cluster.pilot.health.dto.HealthSummary.Section;
 import io.fabric8.kubernetes.api.model.ContainerState;
 import io.fabric8.kubernetes.api.model.ContainerStatus;
 import io.fabric8.kubernetes.api.model.Event;
 import io.fabric8.kubernetes.api.model.HasMetadata;
 import io.fabric8.kubernetes.api.model.ObjectMeta;
+import io.fabric8.kubernetes.api.model.PersistentVolumeClaim;
 import io.fabric8.kubernetes.api.model.Pod;
 import io.fabric8.kubernetes.api.model.PodStatus;
+import io.fabric8.kubernetes.api.model.apps.DaemonSet;
 import io.fabric8.kubernetes.api.model.apps.Deployment;
 import io.fabric8.kubernetes.api.model.apps.DeploymentCondition;
 import io.fabric8.kubernetes.api.model.apps.DeploymentStatus;
+import io.fabric8.kubernetes.api.model.apps.ReplicaSet;
+import io.fabric8.kubernetes.api.model.apps.StatefulSet;
+import io.fabric8.kubernetes.api.model.batch.v1.CronJob;
+import io.fabric8.kubernetes.api.model.batch.v1.Job;
 import io.fabric8.kubernetes.client.informers.SharedIndexInformer;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.function.Predicate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -73,6 +84,31 @@ public class HealthService {
   private static final Set<String> BAD_TERMINATED_REASONS =
       Set.of("Error", "OOMKilled", "ContainerCannotRun", "DeadlineExceeded");
 
+  /** Kinds scanned for health cards (informers started + awaited together). */
+  private static final List<Class<? extends HasMetadata>> SCANNED_KINDS =
+      List.of(
+          Pod.class,
+          Deployment.class,
+          StatefulSet.class,
+          DaemonSet.class,
+          ReplicaSet.class,
+          Job.class,
+          CronJob.class,
+          PersistentVolumeClaim.class,
+          Event.class);
+
+  /** Event involvedObject kind → card kind (lowercase plural). */
+  private static final Map<String, String> INVOLVED_TO_PLURAL =
+      Map.ofEntries(
+          Map.entry("Pod", "pods"),
+          Map.entry("Deployment", "deployments"),
+          Map.entry("StatefulSet", "statefulsets"),
+          Map.entry("DaemonSet", "daemonsets"),
+          Map.entry("ReplicaSet", "replicasets"),
+          Map.entry("Job", "jobs"),
+          Map.entry("CronJob", "cronjobs"),
+          Map.entry("PersistentVolumeClaim", "persistentvolumeclaims"));
+
   /** Critical findings first, then namespace/name for stable ordering. */
   private static final Comparator<Item> ITEM_ORDER =
       Comparator.comparing((Item i) -> HealthSummary.CRITICAL.equals(i.severity()) ? 0 : 1)
@@ -97,49 +133,174 @@ public class HealthService {
             .session(context)
             .orElseThrow(() -> new UnknownConnectionException(context));
 
+    // Start every informer before awaiting any — the initial lists run
+    // concurrently, so one slow kind never serialises the sync wait.
+    SCANNED_KINDS.forEach(session::informer);
+    SCANNED_KINDS.stream().map(session::informer).forEach(this::awaitSync);
+
+    List<Pod> pods = inNamespace(session.list(Pod.class), namespace);
+    List<Deployment> deployments = inNamespace(session.list(Deployment.class), namespace);
+    List<StatefulSet> statefulsets = inNamespace(session.list(StatefulSet.class), namespace);
+    List<DaemonSet> daemonsets = inNamespace(session.list(DaemonSet.class), namespace);
+    List<ReplicaSet> replicasets = inNamespace(session.list(ReplicaSet.class), namespace);
+    List<Job> jobs = inNamespace(session.list(Job.class), namespace);
+    List<CronJob> cronjobs = inNamespace(session.list(CronJob.class), namespace);
+    List<PersistentVolumeClaim> pvcs =
+        inNamespace(session.list(PersistentVolumeClaim.class), namespace);
+    List<Event> events = inNamespace(session.list(Event.class), namespace);
+
+    Map<String, Map<String, Long>> eventsByKind = eventsByInvolvedKind(events);
+
     return new HealthSummary(
         context,
         List.of(
             new Section(
                 HealthSummary.FAILING_PODS,
-                scan(session, Pod.class, namespace, HealthService::podFinding, "pods", context)),
+                items(pods, HealthService::podFinding, "pods", context)),
             new Section(
                 HealthSummary.BROKEN_DEPLOYMENTS,
-                scan(
-                    session,
-                    Deployment.class,
-                    namespace,
+                items(
+                    deployments,
                     HealthService::deploymentFinding,
                     "deployments",
                     context)),
             new Section(
                 HealthSummary.WARNING_EVENTS,
-                scan(
-                    session,
-                    Event.class,
-                    namespace,
-                    HealthService::eventFinding,
-                    "events",
-                    context))));
+                items(events, HealthService::eventFinding, "events", context))),
+        List.of(
+            card("pods", pods, p -> podFinding(p).isPresent(), eventsByKind),
+            card(
+                "deployments",
+                deployments,
+                d -> deploymentFinding(d).isPresent(),
+                eventsByKind),
+            card(
+                "statefulsets",
+                statefulsets,
+                HealthService::statefulsetUnhealthy,
+                eventsByKind),
+            card("daemonsets", daemonsets, HealthService::daemonsetUnhealthy, eventsByKind),
+            card("replicasets", replicasets, HealthService::replicasetUnhealthy, eventsByKind),
+            card("jobs", jobs, HealthService::jobUnhealthy, eventsByKind),
+            card("cronjobs", cronjobs, c -> false, eventsByKind),
+            card(
+                "persistentvolumeclaims",
+                pvcs,
+                HealthService::pvcUnhealthy,
+                eventsByKind),
+            eventsCard(events)));
   }
 
-  /** Scan one kind's informer cache into sorted, attributed health items. */
-  private <T extends HasMetadata> List<Item> scan(
-      ClusterSession session,
-      Class<T> type,
-      String namespace,
-      FindingExtractor<T> extractor,
-      String kind,
-      String context) {
-    SharedIndexInformer<T> informer = session.informer(type);
-    awaitSync(informer);
-    return session.list(type).stream()
-        .filter(r -> namespace == null || namespace.equals(namespaceOf(r)))
+  /** Snapshotted health items for one kind — sorted, attributed findings. */
+  private static <T extends HasMetadata> List<Item> items(
+      List<T> resources, FindingExtractor<T> extractor, String kind, String context) {
+    return resources.stream()
         .map(extractor::find)
         .flatMap(Optional::stream)
         .map(f -> new Item(context, f.namespace(), f.name(), kind, f.severity(), f.reason(), f.message()))
         .sorted(ITEM_ORDER)
         .toList();
+  }
+
+  /** One kind card: total split by the unhealthy predicate, plus its events. */
+  private static <T extends HasMetadata> KindHealth card(
+      String kind,
+      List<T> resources,
+      Predicate<T> unhealthy,
+      Map<String, Map<String, Long>> eventsByKind) {
+    long bad = resources.stream().filter(unhealthy).count();
+    return new KindHealth(
+        kind,
+        resources.size(),
+        resources.size() - bad,
+        bad,
+        eventsByKind.getOrDefault(kind, Map.of()));
+  }
+
+  /**
+   * The events card — total events with Warning counting as unhealthy and
+   * the full type histogram as its own severity breakdown.
+   */
+  private static KindHealth eventsCard(List<Event> events) {
+    Map<String, Long> byType = new TreeMap<>();
+    for (Event e : events) {
+      byType.merge(e.getType() != null ? e.getType() : "Normal", 1L, Long::sum);
+    }
+    long warnings = byType.getOrDefault("Warning", 0L);
+    return new KindHealth("events", events.size(), events.size() - warnings, warnings, byType);
+  }
+
+  /** Buckets event type counts by the card kind of each involvedObject. */
+  private static Map<String, Map<String, Long>> eventsByInvolvedKind(List<Event> events) {
+    Map<String, Map<String, Long>> byKind = new HashMap<>();
+    for (Event e : events) {
+      if (e.getInvolvedObject() == null) {
+        continue;
+      }
+      String plural = INVOLVED_TO_PLURAL.get(e.getInvolvedObject().getKind());
+      if (plural == null) {
+        continue;
+      }
+      byKind
+          .computeIfAbsent(plural, k -> new TreeMap<>())
+          .merge(e.getType() != null ? e.getType() : "Normal", 1L, Long::sum);
+    }
+    return byKind;
+  }
+
+  private static <T extends HasMetadata> List<T> inNamespace(
+      List<T> resources, String namespace) {
+    return resources.stream()
+        .filter(r -> namespace == null || namespace.equals(namespaceOf(r)))
+        .toList();
+  }
+
+  // ---- per-kind health predicates ------------------------------------------------
+
+  private static boolean statefulsetUnhealthy(StatefulSet sts) {
+    int desired =
+        sts.getSpec() != null && sts.getSpec().getReplicas() != null
+            ? sts.getSpec().getReplicas()
+            : 1;
+    int ready =
+        sts.getStatus() != null && sts.getStatus().getReadyReplicas() != null
+            ? sts.getStatus().getReadyReplicas()
+            : 0;
+    return desired > 0 && ready < desired;
+  }
+
+  private static boolean daemonsetUnhealthy(DaemonSet ds) {
+    int desired =
+        ds.getStatus() != null && ds.getStatus().getDesiredNumberScheduled() != null
+            ? ds.getStatus().getDesiredNumberScheduled()
+            : 0;
+    int ready =
+        ds.getStatus() != null && ds.getStatus().getNumberReady() != null
+            ? ds.getStatus().getNumberReady()
+            : 0;
+    return ready < desired;
+  }
+
+  private static boolean replicasetUnhealthy(ReplicaSet rs) {
+    int desired =
+        rs.getSpec() != null && rs.getSpec().getReplicas() != null
+            ? rs.getSpec().getReplicas()
+            : 1;
+    int ready =
+        rs.getStatus() != null && rs.getStatus().getReadyReplicas() != null
+            ? rs.getStatus().getReadyReplicas()
+            : 0;
+    return desired > 0 && ready < desired;
+  }
+
+  private static boolean jobUnhealthy(Job job) {
+    return job.getStatus() != null
+        && job.getStatus().getFailed() != null
+        && job.getStatus().getFailed() > 0;
+  }
+
+  private static boolean pvcUnhealthy(PersistentVolumeClaim pvc) {
+    return pvc.getStatus() != null && "Lost".equals(pvc.getStatus().getPhase());
   }
 
   private interface FindingExtractor<T extends HasMetadata> {

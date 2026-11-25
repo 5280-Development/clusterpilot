@@ -130,6 +130,29 @@ class HealthServiceIT {
         .toList();
   }
 
+  private static JsonNode card(JsonNode summary, String kind) {
+    return StreamSupport.stream(summary.get("kinds").spliterator(), false)
+        .filter(c -> kind.equals(c.get("kind").asText()))
+        .findFirst()
+        .orElseThrow(() -> new AssertionError("no kind card " + kind + " in " + summary));
+  }
+
+  /** Waits until a card reports the expected totals. */
+  private JsonNode healthAwaitingCard(
+      String namespace, String kind, long total, long unhealthy) {
+    JsonNode[] summary = new JsonNode[1];
+    await(
+        kind + " card totals " + unhealthy + "/" + total,
+        Duration.ofSeconds(15),
+        () -> {
+          summary[0] = health("ctx", namespace);
+          JsonNode c = card(summary[0], kind);
+          return c.get("total").asLong() == total
+              && c.get("unhealthy").asLong() == unhealthy;
+        });
+    return summary[0];
+  }
+
   private static JsonNode itemNamed(JsonNode summary, String category, String name) {
     return items(summary, category).stream()
         .filter(i -> name.equals(i.get("name").asText()))
@@ -396,6 +419,144 @@ class HealthServiceIT {
             .noneMatch(i -> "bad-team-b".equals(i.get("name").asText())))
         .as("other namespaces filtered out")
         .isTrue();
+  }
+
+  @Test
+  void kind_cards_count_health_and_event_severities() {
+    adminClient
+        .pods()
+        .inNamespace("team-a")
+        .resource(
+            new PodBuilder()
+                .withNewMetadata()
+                .withName("bad-pod")
+                .withNamespace("team-a")
+                .endMetadata()
+                .withNewSpec()
+                .addNewContainer()
+                .withName("app")
+                .withImage("nginx")
+                .endContainer()
+                .endSpec()
+                .withNewStatus()
+                .withPhase("Failed")
+                .endStatus()
+                .build())
+        .create();
+    adminClient
+        .pods()
+        .inNamespace("team-a")
+        .resource(
+            new PodBuilder()
+                .withNewMetadata()
+                .withName("good-pod")
+                .withNamespace("team-a")
+                .endMetadata()
+                .withNewSpec()
+                .addNewContainer()
+                .withName("app")
+                .withImage("nginx")
+                .endContainer()
+                .endSpec()
+                .withNewStatus()
+                .withPhase("Running")
+                .endStatus()
+                .build())
+        .create();
+    adminClient
+        .apps()
+        .deployments()
+        .inNamespace("team-a")
+        .resource(
+            new DeploymentBuilder()
+                .withNewMetadata()
+                .withName("web")
+                .withNamespace("team-a")
+                .endMetadata()
+                .withNewSpec()
+                .withReplicas(2)
+                .endSpec()
+                .withNewStatus()
+                .withAvailableReplicas(0)
+                .endStatus()
+                .build())
+        .create();
+    adminClient
+        .v1()
+        .events()
+        .inNamespace("team-a")
+        .resource(
+            new EventBuilder()
+                .withNewMetadata()
+                .withName("pod-warn")
+                .withNamespace("team-a")
+                .endMetadata()
+                .withType("Warning")
+                .withReason("BackOff")
+                .withNewInvolvedObject()
+                .withKind("Pod")
+                .withName("bad-pod")
+                .withNamespace("team-a")
+                .endInvolvedObject()
+                .build())
+        .create();
+    adminClient
+        .v1()
+        .events()
+        .inNamespace("team-a")
+        .resource(
+            new EventBuilder()
+                .withNewMetadata()
+                .withName("pod-ok")
+                .withNamespace("team-a")
+                .endMetadata()
+                .withType("Normal")
+                .withReason("Pulled")
+                .withNewInvolvedObject()
+                .withKind("Pod")
+                .withName("good-pod")
+                .withNamespace("team-a")
+                .endInvolvedObject()
+                .build())
+        .create();
+
+    // Pods card: 2 total, 1 unhealthy, and its involvedObject event counts.
+    JsonNode summary = healthAwaitingCard("team-a", "pods", 2, 1);
+    JsonNode podsCard = card(summary, "pods");
+    assertThat(podsCard.get("healthy").asLong()).isEqualTo(1);
+
+    JsonNode podEvents = podsCard.get("eventsByType");
+    assertThat(podEvents.get("Warning").asLong()).isEqualTo(1);
+    assertThat(podEvents.get("Normal").asLong()).isEqualTo(1);
+
+    // Deployments card: the scaled-but-unavailable deployment.
+    JsonNode deployCard = card(summary, "deployments");
+    assertThat(deployCard.get("total").asLong()).isEqualTo(1);
+    assertThat(deployCard.get("unhealthy").asLong()).isEqualTo(1);
+
+    // Events card: the type histogram — warnings count as unhealthy.
+    JsonNode eventsCard = card(summary, "events");
+    assertThat(eventsCard.get("total").asLong()).isGreaterThanOrEqualTo(2);
+    assertThat(eventsCard.get("eventsByType").get("Warning").asLong())
+        .isGreaterThanOrEqualTo(1);
+    assertThat(eventsCard.get("unhealthy").asLong())
+        .isEqualTo(eventsCard.get("eventsByType").get("Warning").asLong());
+
+    // Every scanned kind is present, even with zero resources.
+    assertThat(
+            StreamSupport.stream(summary.get("kinds").spliterator(), false)
+                .map(c -> c.get("kind").asText())
+                .toList())
+        .contains(
+            "pods",
+            "deployments",
+            "statefulsets",
+            "daemonsets",
+            "replicasets",
+            "jobs",
+            "cronjobs",
+            "persistentvolumeclaims",
+            "events");
   }
 
   @Test
