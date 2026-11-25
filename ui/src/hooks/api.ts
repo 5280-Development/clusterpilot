@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { api } from "@/api/client";
 import { toast } from "@/stores/toast";
 import type { components } from "@/api/schema";
@@ -157,6 +162,37 @@ export function useKindTable(
       );
       return unwrap(data, error);
     },
+  });
+}
+
+/** Tables for `childKinds` filtered to rows owned by `ownerUid` — one query per kind. */
+export function useOwnedResources(
+  context: string | null,
+  childKinds: string[],
+  namespace: string | undefined,
+  ownerUid: string | undefined,
+  enabled: boolean,
+) {
+  return useQueries({
+    queries: childKinds.map((kind) => ({
+      queryKey: ["table", context, kind, namespace, ownerUid],
+      enabled: enabled && !!context && !!ownerUid,
+      queryFn: async () => {
+        const { data, error } = await api.GET(
+          "/api/clusters/{context}/kinds/{kind}/table",
+          {
+            params: {
+              path: { context: context!, kind },
+              query: {
+                ...(namespace ? { namespace } : {}),
+                owner: ownerUid!,
+              },
+            },
+          },
+        );
+        return unwrap(data, error);
+      },
+    })),
   });
 }
 

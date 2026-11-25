@@ -3,14 +3,25 @@ import { useNavigate } from "react-router";
 import {
   ChevronDown,
   ChevronRight,
+  ChevronsDownUp,
   PanelLeftClose,
   PanelLeftOpen,
   Star,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { KIND_GROUPS, groupFor, type KindGroup } from "@/lib/kind-groups";
-import { useKinds, useKindTable } from "@/hooks/api";
+import {
+  KIND_CHILDREN,
+  KIND_GROUPS,
+  groupFor,
+  type KindGroup,
+} from "@/lib/kind-groups";
+import {
+  useKinds,
+  useKindTable,
+  useOwnedResources,
+  type TableModel,
+} from "@/hooks/api";
 import { useShell } from "@/stores/shell";
 import { useTabs } from "@/stores/tabs";
 import { SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH, usePrefs } from "@/stores/prefs";
@@ -43,6 +54,108 @@ function SectionHeader({
   );
 }
 
+type TableRow = NonNullable<TableModel["rows"]>[number];
+
+const MAX_TREE_DEPTH = 6;
+
+/** A resource leaf — expandable when its kind owns child kinds (deployments → replicasets → pods). */
+function ResourceNode({
+  kind,
+  row,
+  depth,
+  context,
+  namespace,
+  expanded,
+  onToggle,
+  onOpenResource,
+}: {
+  kind: string;
+  row: TableRow;
+  depth: number;
+  context: string | null;
+  namespace?: string;
+  expanded: ReadonlySet<string>;
+  onToggle: (key: string) => void;
+  onOpenResource: (
+    kind: string,
+    namespace: string | undefined,
+    name: string,
+  ) => void;
+}) {
+  const key = row.uid ?? `${row.namespace}/${row.name}`;
+  const isOpen = expanded.has(key);
+  const childKinds = KIND_CHILDREN[kind] ?? [];
+  const expandable =
+    childKinds.length > 0 && !!row.uid && depth < MAX_TREE_DEPTH;
+  const queries = useOwnedResources(
+    context,
+    childKinds,
+    row.namespace ?? namespace,
+    row.uid,
+    isOpen && expandable,
+  );
+  const children = queries.flatMap((q, i) =>
+    (q.data?.rows ?? [])
+      .slice(0, MAX_TREE_CHILDREN)
+      .map((r) => ({ kind: childKinds[i]!, row: r })),
+  );
+  const loading = queries.some((q) => q.isLoading);
+
+  return (
+    <div>
+      <div className="relative flex w-full items-center rounded-sm py-0.5 pl-3 pr-1 text-left text-xs text-muted-foreground before:absolute before:left-0 before:top-1/2 before:h-px before:w-2.5 before:bg-border hover:bg-accent hover:text-foreground">
+        {expandable ? (
+          <button
+            aria-label={`${isOpen ? "collapse" : "expand"} ${row.name}`}
+            className="rounded-sm p-0.5 text-muted-foreground hover:bg-accent"
+            onClick={() => onToggle(key)}
+          >
+            {isOpen ? (
+              <ChevronDown className="size-3" />
+            ) : (
+              <ChevronRight className="size-3" />
+            )}
+          </button>
+        ) : (
+          <span className="w-4 shrink-0" />
+        )}
+        <button
+          className="truncate text-left"
+          title={row.namespace ? `${row.namespace}/${row.name}` : row.name}
+          onClick={() =>
+            row.name &&
+            onOpenResource(kind, row.namespace ?? undefined, row.name)
+          }
+        >
+          {row.name}
+        </button>
+      </div>
+      {isOpen && expandable && (
+        <div className="ml-6 border-l border-border">
+          {children.length === 0 && (
+            <p className="pl-3 pr-1 py-0.5 text-xs text-muted-foreground">
+              {loading ? "loading…" : "none"}
+            </p>
+          )}
+          {children.map((c) => (
+            <ResourceNode
+              key={c.row.uid ?? `${c.row.namespace}/${c.row.name}`}
+              kind={c.kind}
+              row={c.row}
+              depth={depth + 1}
+              context={context}
+              namespace={namespace}
+              expanded={expanded}
+              onToggle={onToggle}
+              onOpenResource={onOpenResource}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 interface KindRowProps {
   kind: string;
   label: string;
@@ -54,8 +167,8 @@ interface KindRowProps {
   ) => void;
   context: string | null;
   namespace?: string;
-  expanded: boolean;
-  onToggle: () => void;
+  expanded: ReadonlySet<string>;
+  onToggle: (key: string) => void;
 }
 
 function KindRow({
@@ -70,10 +183,11 @@ function KindRow({
 }: KindRowProps) {
   const { favorites, toggleFavorite } = usePrefs();
   const fav = favorites.includes(kind);
+  const isOpen = expanded.has(kind);
   // Lazily fetch rows only while expanded — one table call per open node.
   const { data: table } = useKindTable(
-    expanded ? context : null,
-    expanded ? kind : undefined,
+    isOpen ? context : null,
+    isOpen ? kind : undefined,
     namespace,
   );
   const rows = (table?.rows ?? []).slice(0, MAX_TREE_CHILDREN);
@@ -82,11 +196,11 @@ function KindRow({
     <div>
       <div className="group flex items-center gap-1 rounded-sm px-2 py-0.5 text-sm hover:bg-accent">
         <button
-          aria-label={`${expanded ? "collapse" : "expand"} ${kind}`}
+          aria-label={`${isOpen ? "collapse" : "expand"} ${kind}`}
           className="rounded-sm p-0.5 text-muted-foreground hover:bg-accent"
-          onClick={onToggle}
+          onClick={() => onToggle(kind)}
         >
-          {expanded ? (
+          {isOpen ? (
             <ChevronDown className="size-3" />
           ) : (
             <ChevronRight className="size-3" />
@@ -114,7 +228,7 @@ function KindRow({
           />
         </button>
       </div>
-      {expanded && (
+      {isOpen && (
         <div className="ml-5 border-l border-border">
           {rows.length === 0 && (
             <p className="pl-3 pr-1 py-0.5 text-xs text-muted-foreground">
@@ -122,16 +236,17 @@ function KindRow({
             </p>
           )}
           {rows.map((r) => (
-            <button
+            <ResourceNode
               key={r.uid ?? `${r.namespace}/${r.name}`}
-              className="relative flex w-full truncate rounded-sm py-0.5 pl-3 pr-1 text-left text-xs text-muted-foreground before:absolute before:left-0 before:top-1/2 before:h-px before:w-2.5 before:bg-border hover:bg-accent hover:text-foreground"
-              title={r.namespace ? `${r.namespace}/${r.name}` : r.name}
-              onClick={() =>
-                r.name && onOpenResource(kind, r.namespace ?? undefined, r.name)
-              }
-            >
-              {r.name}
-            </button>
+              kind={kind}
+              row={r}
+              depth={0}
+              context={context}
+              namespace={namespace}
+              expanded={expanded}
+              onToggle={onToggle}
+              onOpenResource={onOpenResource}
+            />
           ))}
           {(table?.rows?.length ?? 0) > MAX_TREE_CHILDREN && (
             <p className="pl-3 pr-1 py-0.5 text-[10px] text-muted-foreground">
@@ -205,14 +320,23 @@ export function Sidebar() {
       return next;
     });
 
+  const collapseAll = () => {
+    setExpanded(new Set());
+    usePrefs.setState((s) => ({
+      collapsed: [
+        ...new Set([...s.collapsed, "Favorites", ...KIND_GROUPS, "Tools"]),
+      ],
+    }));
+  };
+
   const rowProps = (kind: string) => ({
     kind,
     onOpen: open,
     onOpenResource: openResource,
     context,
     namespace: namespace ?? undefined,
-    expanded: expanded.has(kind),
-    onToggle: () => toggleExpand(kind),
+    expanded,
+    onToggle: toggleExpand,
   });
 
   const filter = typeahead || globalFilter;
@@ -270,6 +394,14 @@ export function Sidebar() {
           aria-label="filter kinds"
           onChange={(e) => setTypeahead(e.target.value)}
         />
+        <button
+          aria-label="collapse all"
+          title="Collapse all branches and leaves"
+          className="rounded-sm p-1 hover:bg-accent"
+          onClick={collapseAll}
+        >
+          <ChevronsDownUp className="size-4 text-muted-foreground" />
+        </button>
         <button
           aria-label="collapse sidebar"
           className="rounded-sm p-1 hover:bg-accent"
