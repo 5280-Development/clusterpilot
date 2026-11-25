@@ -10,7 +10,7 @@ PORT=18099
 OUT="${UI_DIR}/openapi.json"
 
 java -jar "${JAR}" --server.port="${PORT}" --spring.main.banner-mode=off \
-    >/tmp/kubeview-export.log 2>&1 &
+    >/tmp/clusterpilot-export.log 2>&1 &
 SERVER_PID=$!
 trap 'kill ${SERVER_PID} 2>/dev/null || true' EXIT
 

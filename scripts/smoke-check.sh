@@ -29,17 +29,17 @@
 # Exit codes: 0 pass · 1 assertion failed · 2 usage/unsupported artifact.
 #
 # Env overrides:
-#   KUBEVIEW_SMOKE_HEALTH_TIMEOUT  seconds to wait for health 200 (default 60)
-#   KUBEVIEW_SMOKE_ADVERT_TIMEOUT  seconds to wait for the advertised URL (15)
-#   KUBEVIEW_SMOKE_EXIT_TIMEOUT    seconds to wait for exit after SIGTERM (30)
-#   KUBEVIEW_SMOKE_KEEP            keep the temp install dir (default false)
+#   CLUSTERPILOT_SMOKE_HEALTH_TIMEOUT  seconds to wait for health 200 (default 60)
+#   CLUSTERPILOT_SMOKE_ADVERT_TIMEOUT  seconds to wait for the advertised URL (15)
+#   CLUSTERPILOT_SMOKE_EXIT_TIMEOUT    seconds to wait for exit after SIGTERM (30)
+#   CLUSTERPILOT_SMOKE_KEEP            keep the temp install dir (default false)
 
 set -euo pipefail
 
-HEALTH_TIMEOUT="${KUBEVIEW_SMOKE_HEALTH_TIMEOUT:-60}"
-ADVERT_TIMEOUT="${KUBEVIEW_SMOKE_ADVERT_TIMEOUT:-15}"
-EXIT_TIMEOUT="${KUBEVIEW_SMOKE_EXIT_TIMEOUT:-30}"
-KEEP_WORK="${KUBEVIEW_SMOKE_KEEP:-false}"
+HEALTH_TIMEOUT="${CLUSTERPILOT_SMOKE_HEALTH_TIMEOUT:-60}"
+ADVERT_TIMEOUT="${CLUSTERPILOT_SMOKE_ADVERT_TIMEOUT:-15}"
+EXIT_TIMEOUT="${CLUSTERPILOT_SMOKE_EXIT_TIMEOUT:-30}"
+KEEP_WORK="${CLUSTERPILOT_SMOKE_KEEP:-false}"
 
 log()  { echo "smoke-check: $*"; }
 fail() { echo "smoke-check: FAIL — $*" >&2; exit 1; }
@@ -56,7 +56,7 @@ case "$(uname -s)" in
   *)                             HOST_OS="other" ;;
 esac
 
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/kubeview-smoke.XXXXXX")"
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/clusterpilot-smoke.XXXXXX")"
 INSTALL_DIR="$WORK/install"
 LAUNCH_LOG="$WORK/launcher.log"
 MNT=""
@@ -142,7 +142,7 @@ install_artifact() {
 
 # Prints the executable to launch. Search order: macOS .app bundle, top-level
 # launcher script (degraded AppImage tarball), top-level *.exe (jpackage
-# Windows app-image puts kubeview.exe at the app-dir root), jpackage
+# Windows app-image puts clusterpilot.exe at the app-dir root), jpackage
 # <app>/bin/<launcher> layout (deb/rpm/app-image — the bundled runtime's
 # bin/ is excluded), AppRun.
 find_launcher() {
@@ -224,7 +224,7 @@ log "artifact=$ART entry=$LAUNCHER"
 
 launch
 
-# Bounded wait for the "Starting KubeView desktop session on
+# Bounded wait for the "Starting ClusterPilot desktop session on
 # http://localhost:<port>" advertisement (no-arg packaged invocation — the
 # launcher picks the port).
 deadline=$(( $(date +%s) + ADVERT_TIMEOUT ))

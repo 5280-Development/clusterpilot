@@ -1,34 +1,34 @@
 #!/usr/bin/env bash
-# REQ-403.1 (ConOps D3) — one-command KubeView release build.
+# REQ-403.1 (ConOps D3) — one-command ClusterPilot release build.
 #
 # Runs `./gradlew -Prelease :server:releasePackage` which:
-#   1. builds kubeview.jar (fat jar, embedded UI),
+#   1. builds clusterpilot.jar (fat jar, embedded UI),
 #   2. stages the jar + flat runtime deps into build/package-input/,
 #   3. jlinks a trimmed runtime into build/jlink-runtime/,
 #   4. invokes jpackage into build/dist/,
 # then renames the produced installer to
-#   kubeview-<version>-<os>-<arch>.<ext>
+#   clusterpilot-<version>-<os>-<arch>.<ext>
 # so every artifact carries version + architecture in its name.
 #
 # Usage:
 #   scripts/release-build.sh [jpackage-type]
 #
 #   jpackage-type defaults per OS: dmg (macOS), deb (Linux), exe (Windows).
-#   Override with arg 1 or KUBEVIEW_RELEASE_TYPE (dmg|pkg|exe|msi|deb|rpm|app-image).
+#   Override with arg 1 or CLUSTERPILOT_RELEASE_TYPE (dmg|pkg|exe|msi|deb|rpm|app-image).
 #
 # Env overrides:
 #   JAVA_HOME            JDK with jlink/jpackage (default: ~/.sdkman/candidates/java/current)
 #   GRADLEW              gradle executable (default: $ROOT_DIR/gradlew)
-#   KUBEVIEW_MAIN_CLASS  packaged entry point (default: com.kubeview.launcher.DesktopLauncher,
-#                        REQ-403.2 — resolves the port, boots KubeviewApplication, opens
+#   CLUSTERPILOT_MAIN_CLASS  packaged entry point (default: io.github.fifty280.cluster.pilot.launcher.DesktopLauncher,
+#                        REQ-403.2 — resolves the port, boots ClusterPilotApplication, opens
 #                        the UI in the default browser; override to package the plain
 #                        java -jar entry point instead)
-#   KUBEVIEW_APP_VERSION installer --app-version (default: project version minus any -SUFFIX;
+#   CLUSTERPILOT_APP_VERSION installer --app-version (default: project version minus any -SUFFIX;
 #                        macOS/Windows installers require numeric a.b.c, and macOS bundlers
 #                        reject a leading 0 — so 0.0.1 coerces to 1. The artifact FILENAME
 #                        always keeps the true project version.)
-#   KUBEVIEW_SKIP_UI     skip the npm UI build (default: false)
-#   KUBEVIEW_SKIP_TESTS  skip unit tests during the release package (default: false)
+#   CLUSTERPILOT_SKIP_UI     skip the npm UI build (default: false)
+#   CLUSTERPILOT_SKIP_TESTS  skip unit tests during the release package (default: false)
 #
 # Signing/notarization: artifacts are UNSIGNED (ConOps §4 — out of scope).
 # Hook points documented in packaging/README.md.
@@ -70,10 +70,10 @@ case "$(uname -m)" in
   *)             ARCH_TAG="$(uname -m)" ;;
 esac
 
-RELEASE_TYPE="${KUBEVIEW_RELEASE_TYPE:-${1:-$DEFAULT_TYPE}}"
-MAIN_CLASS="${KUBEVIEW_MAIN_CLASS:-com.kubeview.launcher.DesktopLauncher}"
-SKIP_UI="${KUBEVIEW_SKIP_UI:-false}"
-SKIP_TESTS="${KUBEVIEW_SKIP_TESTS:-false}"
+RELEASE_TYPE="${CLUSTERPILOT_RELEASE_TYPE:-${1:-$DEFAULT_TYPE}}"
+MAIN_CLASS="${CLUSTERPILOT_MAIN_CLASS:-io.github.fifty280.cluster.pilot.launcher.DesktopLauncher}"
+SKIP_UI="${CLUSTERPILOT_SKIP_UI:-false}"
+SKIP_TESTS="${CLUSTERPILOT_SKIP_TESTS:-false}"
 
 # --- resolve project version --------------------------------------------------
 VERSION="$(sed -n "s/^version = '\(.*\)'/\1/p" "$SERVER_BUILD" | head -1)"
@@ -82,7 +82,7 @@ if [[ -z "$VERSION" ]]; then
   exit 1
 fi
 # Installers on macOS/Windows want a numeric a.b.c — strip any -SNAPSHOT/-rc suffix.
-APP_VERSION="${KUBEVIEW_APP_VERSION:-${VERSION%%-*}}"
+APP_VERSION="${CLUSTERPILOT_APP_VERSION:-${VERSION%%-*}}"
 # macOS bundlers reject a leading-zero version component ("The first number in an
 # app-version cannot be zero or negative"): 0.0.1 -> 0.1 -> 1.
 while [[ "$APP_VERSION" == 0.* ]]; do APP_VERSION="${APP_VERSION#0.}"; done
@@ -95,11 +95,11 @@ MARKER="$(mktemp)"
 
 GRADLE_ARGS=(
   -Prelease
-  "-Pkubeview.skip.ui=$SKIP_UI"
-  "-Pkubeview.release.jdk.home=$JAVA_HOME"
-  "-Pkubeview.release.type=$RELEASE_TYPE"
-  "-Pkubeview.release.main-class=$MAIN_CLASS"
-  "-Pkubeview.release.app-version=$APP_VERSION"
+  "-Pclusterpilot.skip.ui=$SKIP_UI"
+  "-Pclusterpilot.release.jdk.home=$JAVA_HOME"
+  "-Pclusterpilot.release.type=$RELEASE_TYPE"
+  "-Pclusterpilot.release.main-class=$MAIN_CLASS"
+  "-Pclusterpilot.release.app-version=$APP_VERSION"
 )
 [[ "$SKIP_TESTS" == "true" ]] && GRADLE_ARGS+=(-x test)
 
@@ -126,7 +126,7 @@ fi
 
 EXT="${ARTIFACT##*.}"
 [[ "$ARTIFACT" == *.tar.gz ]] && EXT="tar.gz"
-FINAL="$DIST_DIR/kubeview-${VERSION}-${OS_TAG}-${ARCH_TAG}.${EXT}"
+FINAL="$DIST_DIR/clusterpilot-${VERSION}-${OS_TAG}-${ARCH_TAG}.${EXT}"
 mv -f "$ARTIFACT" "$FINAL"
 
 if [[ ! -s "$FINAL" ]]; then

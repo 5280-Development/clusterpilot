@@ -6,8 +6,8 @@
 // LogWatch against the apiserver, and draining lines into
 // WatchHub fan-out. Mock-server fakes never cross the container runtime.
 //
-//   1. discover a Ready fixture pod via kubectl (kubeview.dev/e2e objects
-//      in kubeview-e2e only — a bounded poll so a still-starting fixture
+//   1. discover a Ready fixture pod via kubectl (clusterpilot.dev/e2e objects
+//      in clusterpilot-e2e only — a bounded poll so a still-starting fixture
 //      fails bounded, not instantly)
 //   2. subscribe the `logs` channel: params {source:"pods", name:<pod>,
 //      tail:100} — a pod-source subscription is the ungated plain read
@@ -24,26 +24,26 @@
 // Client→server traffic: subscribe + unsubscribe only.
 //
 // Leg contract (see scripts/real-cluster-check.sh header):
-//   env  KUBEVIEW_PROBE_ORIGIN   base URL of the booted local-mode server
-//   env  KUBEVIEW_CHECK_CONTEXT  kubeconfig context under test
+//   env  CLUSTERPILOT_PROBE_ORIGIN   base URL of the booted local-mode server
+//   env  CLUSTERPILOT_CHECK_CONTEXT  kubeconfig context under test
 //   exit 0 PASS · 2 SKIP (cannot run on this host) · 1 FAIL — every FAIL
 //   cell dumps kubectl diagnostics + every raw frame received for triage.
 //
-// Self-bound: the wait is capped at KUBEVIEW_PROBE_WS_WAIT_MS (default
-// 60s), further clamped ~10s under KUBEVIEW_CHECK_LEG_TIMEOUT when that is
+// Self-bound: the wait is capped at CLUSTERPILOT_PROBE_WS_WAIT_MS (default
+// 60s), further clamped ~10s under CLUSTERPILOT_CHECK_LEG_TIMEOUT when that is
 // set — the harness bound is a backstop, this leg never relies on it.
 //
 // Standalone:
-//   KUBEVIEW_PROBE_ORIGIN=http://127.0.0.1:<port> \
-//   KUBEVIEW_CHECK_CONTEXT=docker-desktop ./scripts/probes/fixture-log-tail.mjs
+//   CLUSTERPILOT_PROBE_ORIGIN=http://127.0.0.1:<port> \
+//   CLUSTERPILOT_CHECK_CONTEXT=docker-desktop ./scripts/probes/fixture-log-tail.mjs
 //   (after contexts-connect.sh + fixture_apply on that origin/context)
 
 import { execFileSync } from "node:child_process";
 
-const ORIGIN = process.env.KUBEVIEW_PROBE_ORIGIN ?? "";
-const CONTEXT = process.env.KUBEVIEW_CHECK_CONTEXT ?? "docker-desktop";
-const NAMESPACE = "kubeview-e2e";
-const SELECTOR = "kubeview.dev/e2e=true";
+const ORIGIN = process.env.CLUSTERPILOT_PROBE_ORIGIN ?? "";
+const CONTEXT = process.env.CLUSTERPILOT_CHECK_CONTEXT ?? "docker-desktop";
+const NAMESPACE = "clusterpilot-e2e";
+const SELECTOR = "clusterpilot.dev/e2e=true";
 const CHANNEL = "logs";
 
 const DEFAULT_WAIT_MS = 60_000;
@@ -54,7 +54,7 @@ const DISCOVERY_BUDGET_MS = 30_000; // bounded poll for a Ready fixture pod
 const DISCOVERY_POLL_MS = 1_000;
 
 if (ORIGIN === "") {
-  console.error("fixture-log-tail: KUBEVIEW_PROBE_ORIGIN unset — leg cannot run");
+  console.error("fixture-log-tail: CLUSTERPILOT_PROBE_ORIGIN unset — leg cannot run");
   process.exit(2);
 }
 if (typeof WebSocket !== "function") {
@@ -62,8 +62,8 @@ if (typeof WebSocket !== "function") {
   process.exit(2);
 }
 
-let waitMs = Number(process.env.KUBEVIEW_PROBE_WS_WAIT_MS) || DEFAULT_WAIT_MS;
-const legTimeoutS = Number(process.env.KUBEVIEW_CHECK_LEG_TIMEOUT);
+let waitMs = Number(process.env.CLUSTERPILOT_PROBE_WS_WAIT_MS) || DEFAULT_WAIT_MS;
+const legTimeoutS = Number(process.env.CLUSTERPILOT_CHECK_LEG_TIMEOUT);
 if (Number.isFinite(legTimeoutS) && legTimeoutS > 0) {
   waitMs = Math.min(waitMs, Math.max(FLOOR_MS, legTimeoutS * 1000 - MARGIN_MS));
 }

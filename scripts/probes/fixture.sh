@@ -13,21 +13,21 @@
 #     verified the namespace is absent
 #
 # Env consumed:
-#   KUBEVIEW_CHECK_CONTEXT            kubeconfig context (docker-desktop)
-#   KUBEVIEW_FIXTURE_READY_TIMEOUT    seconds for the deployment's ready
+#   CLUSTERPILOT_CHECK_CONTEXT            kubeconfig context (docker-desktop)
+#   CLUSTERPILOT_FIXTURE_READY_TIMEOUT    seconds for the deployment's ready
 #                                     replica (60)
-#   KUBEVIEW_FIXTURE_DELETE_TIMEOUT   seconds for namespace delete --wait (60)
+#   CLUSTERPILOT_FIXTURE_DELETE_TIMEOUT   seconds for namespace delete --wait (60)
 
-readonly FIXTURE_NAMESPACE="kubeview-e2e"
-readonly FIXTURE_DEPLOYMENT="kubeview-e2e-nginx"
-readonly FIXTURE_READY_TIMEOUT="${KUBEVIEW_FIXTURE_READY_TIMEOUT:-60}"
-readonly FIXTURE_DELETE_TIMEOUT="${KUBEVIEW_FIXTURE_DELETE_TIMEOUT:-60}"
+readonly FIXTURE_NAMESPACE="clusterpilot-e2e"
+readonly FIXTURE_DEPLOYMENT="clusterpilot-e2e-nginx"
+readonly FIXTURE_READY_TIMEOUT="${CLUSTERPILOT_FIXTURE_READY_TIMEOUT:-60}"
+readonly FIXTURE_DELETE_TIMEOUT="${CLUSTERPILOT_FIXTURE_DELETE_TIMEOUT:-60}"
 # The manifest always sits beside this file, so the module still works when
-# the harness runs with an overridden KUBEVIEW_PROBE_DIR.
+# the harness runs with an overridden CLUSTERPILOT_PROBE_DIR.
 readonly FIXTURE_MANIFEST="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/fixture.yaml"
 
 fixture_apply() {
-  local ctx="${KUBEVIEW_CHECK_CONTEXT:-docker-desktop}"
+  local ctx="${CLUSTERPILOT_CHECK_CONTEXT:-docker-desktop}"
   kubectl --context "$ctx" apply -f "$FIXTURE_MANIFEST" || {
     echo "fixture_apply: FAIL — kubectl apply rejected $FIXTURE_MANIFEST" >&2
     return 1
@@ -45,7 +45,7 @@ fixture_apply() {
 }
 
 fixture_teardown() {
-  local ctx="${KUBEVIEW_CHECK_CONTEXT:-docker-desktop}"
+  local ctx="${CLUSTERPILOT_CHECK_CONTEXT:-docker-desktop}"
   # Delete is best-effort --ignore-not-found; the decision below rests on a
   # verified get, never on this command's own exit code.
   kubectl --context "$ctx" delete namespace "$FIXTURE_NAMESPACE" \

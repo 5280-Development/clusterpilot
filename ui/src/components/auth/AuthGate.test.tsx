@@ -63,7 +63,7 @@ describe("AuthGate", () => {
       </QueryClientProvider>,
     );
     const link = await screen.findByRole("link", { name: /sign in/i });
-    expect(link).toHaveAttribute("href", "/oauth2/authorization/kubeview");
+    expect(link).toHaveAttribute("href", "/oauth2/authorization/clusterpilot");
     expect(screen.queryByText("shell")).not.toBeInTheDocument();
   });
 });

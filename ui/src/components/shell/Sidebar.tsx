@@ -4,10 +4,9 @@ import {
   ChevronDown,
   ChevronRight,
   ChevronsDownUp,
-  PanelLeftClose,
-  PanelLeftOpen,
   Star,
 } from "lucide-react";
+import { TreeIcon } from "@/components/icons";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import {
@@ -375,7 +374,7 @@ export function Sidebar() {
           className="rounded-sm p-1 hover:bg-accent"
           onClick={toggleSidebar}
         >
-          <PanelLeftOpen className="size-4 text-muted-foreground" />
+          <TreeIcon className="size-4 text-muted-foreground" />
         </button>
       </nav>
     );
@@ -407,7 +406,7 @@ export function Sidebar() {
           className="rounded-sm p-1 hover:bg-accent"
           onClick={toggleSidebar}
         >
-          <PanelLeftClose className="size-4 text-muted-foreground" />
+          <TreeIcon className="size-4 text-muted-foreground" />
         </button>
       </div>
       <div className="flex-1 overflow-y-auto px-1 pb-2">

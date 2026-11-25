@@ -77,6 +77,6 @@ export const usePrefs = create<PrefsState>()(
             : [...s.collapsed, group],
         })),
     }),
-    { name: "kubeview:prefs" },
+    { name: "clusterpilot:prefs" },
   ),
 );

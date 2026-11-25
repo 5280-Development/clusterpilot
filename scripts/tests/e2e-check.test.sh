@@ -2,7 +2,7 @@
 # Regression suite for scripts/e2e-check.sh (REQ-604.2).
 #
 # Hermetic: stubs kubectl / java (a node health-server) / npm on PATH and a
-# fake ui dir (KUBEVIEW_E2E_UI_DIR) so the full wrapper lifecycle runs
+# fake ui dir (CLUSTERPILOT_E2E_UI_DIR) so the full wrapper lifecycle runs
 # without a cluster, a real jar, Playwright, or a real node_modules. Bash
 # 3.2-safe. Mirrors scripts/tests/real-cluster-check.test.sh conventions.
 #
@@ -25,7 +25,7 @@ expect() {
   else bad "$1 — expected [$3], got [$2]"; fi
 }
 
-SCRATCH="$(mktemp -d "${TMPDIR:-/tmp}/kubeview-e2e-test.XXXXXX")"
+SCRATCH="$(mktemp -d "${TMPDIR:-/tmp}/clusterpilot-e2e-test.XXXXXX")"
 cleanup_test() {
   pkill -f "$SCRATCH" 2>/dev/null || true
   rm -rf "$SCRATCH"
@@ -59,7 +59,7 @@ EOF
 # suite exit-code propagation is directly observable.
 cat > "$STUBBIN/npm" <<EOF
 #!/bin/sh
-printf '%s|%s\n' "\$PWD" "\${KUBEVIEW_E2E_BASE_URL:-unset}" > "$SCRATCH/npm-marker"
+printf '%s|%s\n' "\$PWD" "\${CLUSTERPILOT_E2E_BASE_URL:-unset}" > "$SCRATCH/npm-marker"
 exit "\${NPM_RC:-0}"
 EOF
 chmod +x "$STUBBIN/kubectl" "$STUBBIN/java" "$STUBBIN/npm"
@@ -72,8 +72,8 @@ mkdir -p "$FAKEUI/node_modules/@playwright/test"
 FAKEUI_LOGICAL="$(cd "$FAKEUI" && pwd)"
 
 run_stubbed() { # run_stubbed [extra env VAR=val ...]
-  env PATH="$STUBBIN:$PATH" KUBEVIEW_E2E_UI_DIR="$FAKEUI" \
-      KUBEVIEW_CHECK_JAR="$STUBBIN/fake.jar" "$@" "$WRAPPER" 2>&1
+  env PATH="$STUBBIN:$PATH" CLUSTERPILOT_E2E_UI_DIR="$FAKEUI" \
+      CLUSTERPILOT_CHECK_JAR="$STUBBIN/fake.jar" "$@" "$WRAPPER" 2>&1
 }
 
 echo "== e2e-check regression suite =="
@@ -84,7 +84,7 @@ echo "== e2e-check regression suite =="
 #    no contexts — same behaviour on hosts with no kubectl at all)
 # ==============================================================================
 rm -f "$SCRATCH/npm-marker"
-out="$(KUBECONFIG=/dev/null KUBEVIEW_E2E_UI_DIR="$FAKEUI" "$WRAPPER" 2>&1)"
+out="$(KUBECONFIG=/dev/null CLUSTERPILOT_E2E_UI_DIR="$FAKEUI" "$WRAPPER" 2>&1)"
 rc=$?
 expect "skip-gate exit code" "$rc" "0"
 echo "$out" | grep -q "SKIP" \
@@ -99,7 +99,7 @@ echo "$out" | grep -q "jar not launched" \
 
 # ==============================================================================
 # 2. green run: stub cluster + stub jar + npm exit 0 -> wrapper exit 0, suite
-#    invoked inside the ui dir with KUBEVIEW_E2E_BASE_URL exported
+#    invoked inside the ui dir with CLUSTERPILOT_E2E_BASE_URL exported
 # ==============================================================================
 rm -f "$SCRATCH/npm-marker"
 out="$(run_stubbed NPM_RC=0)"
@@ -111,7 +111,7 @@ marker="$(cat "$SCRATCH/npm-marker" 2>/dev/null)"
 marker_dir="${marker%%|*}"; marker_url="${marker##*|}"
 if [[ "$(cd "$marker_dir" 2>/dev/null && pwd)" == "$FAKEUI_LOGICAL" \
       && "$marker_url" == http://127.0.0.1:* ]]; then
-  ok "npm ran in ui dir with KUBEVIEW_E2E_BASE_URL exported: $marker"
+  ok "npm ran in ui dir with CLUSTERPILOT_E2E_BASE_URL exported: $marker"
 else
   bad "npm marker wrong: [$marker] (expected <ui dir>|http://127.0.0.1:<port>)"
 fi
@@ -138,8 +138,8 @@ echo "$out" | grep -q "e2e-artifacts" \
 #    launched (fails before the lifecycle starts)
 # ==============================================================================
 EMPTYUI="$SCRATCH/empty-ui"; mkdir -p "$EMPTYUI"
-out="$(env PATH="$STUBBIN:$PATH" KUBEVIEW_E2E_UI_DIR="$EMPTYUI" \
-      KUBEVIEW_CHECK_JAR="$STUBBIN/fake.jar" "$WRAPPER" 2>&1)"
+out="$(env PATH="$STUBBIN:$PATH" CLUSTERPILOT_E2E_UI_DIR="$EMPTYUI" \
+      CLUSTERPILOT_CHECK_JAR="$STUBBIN/fake.jar" "$WRAPPER" 2>&1)"
 rc=$?
 expect "missing @playwright/test exit code" "$rc" "1"
 echo "$out" | grep -q "npx playwright install chromium" \
@@ -160,7 +160,7 @@ sleep 0.5
 pgrep -f "$STUBBIN/server.cjs" >/dev/null 2>&1 \
   && bad "stub java server still running after teardown" \
   || ok "stub java server reaped after teardown"
-leftover_work="$(find "${TMPDIR:-/tmp}" -maxdepth 1 -name 'kubeview-e2e.*' -newer "$STUBBIN/fake.jar" 2>/dev/null | wc -l | tr -d ' ')"
+leftover_work="$(find "${TMPDIR:-/tmp}" -maxdepth 1 -name 'clusterpilot-e2e.*' -newer "$STUBBIN/fake.jar" 2>/dev/null | wc -l | tr -d ' ')"
 expect "wrapper work dirs cleaned up" "$leftover_work" "0"
 
 echo

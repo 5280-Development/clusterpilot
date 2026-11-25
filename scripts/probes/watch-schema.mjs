@@ -6,7 +6,7 @@
 // informer → InformerDeltaBridge → WatchHub fan-out path, all invisible to
 // the REST legs.
 //
-//   WS   ws(s)://<KUBEVIEW_PROBE_ORIGIN host:port>/ws
+//   WS   ws(s)://<CLUSTERPILOT_PROBE_ORIGIN host:port>/ws
 //   send {"type":"subscribe","channel":"resources","context":<ctx>,"kind":"pods"}
 //   recv {"type":"subscribed", ...}                    subscription ack
 //   recv {"type":"resource-delta", "channel":"resources", "context":<ctx>,
@@ -32,23 +32,23 @@
 // Client→server traffic: subscribe + unsubscribe only (REQ-602.5 audit).
 //
 // Leg contract (see scripts/real-cluster-check.sh header):
-//   env  KUBEVIEW_PROBE_ORIGIN   base URL of the booted local-mode server
-//   env  KUBEVIEW_CHECK_CONTEXT  kubeconfig context under test
+//   env  CLUSTERPILOT_PROBE_ORIGIN   base URL of the booted local-mode server
+//   env  CLUSTERPILOT_CHECK_CONTEXT  kubeconfig context under test
 //   exit 0 PASS · 2 SKIP (cannot run on this host) · 1 FAIL — every FAIL cell
 //   dumps the connection error + every raw frame received for triage.
 //
-// Self-bound: the wait is capped at KUBEVIEW_PROBE_WS_WAIT_MS (default 60s),
-// further clamped ~10s under KUBEVIEW_CHECK_LEG_TIMEOUT when that is set —
+// Self-bound: the wait is capped at CLUSTERPILOT_PROBE_WS_WAIT_MS (default 60s),
+// further clamped ~10s under CLUSTERPILOT_CHECK_LEG_TIMEOUT when that is set —
 // the harness bound is a backstop, this leg never relies on it.
 //
 // Standalone:
-//   KUBEVIEW_PROBE_ORIGIN=http://127.0.0.1:<port> \
-//   KUBEVIEW_CHECK_CONTEXT=docker-desktop ./scripts/probes/watch-schema.mjs
+//   CLUSTERPILOT_PROBE_ORIGIN=http://127.0.0.1:<port> \
+//   CLUSTERPILOT_CHECK_CONTEXT=docker-desktop ./scripts/probes/watch-schema.mjs
 //   (after contexts-connect.sh has connected the context on that origin)
 
-const ORIGIN = process.env.KUBEVIEW_PROBE_ORIGIN ?? "";
-const CONTEXT = process.env.KUBEVIEW_CHECK_CONTEXT ?? "docker-desktop";
-const KIND = process.env.KUBEVIEW_PROBE_WS_KIND ?? "pods";
+const ORIGIN = process.env.CLUSTERPILOT_PROBE_ORIGIN ?? "";
+const CONTEXT = process.env.CLUSTERPILOT_CHECK_CONTEXT ?? "docker-desktop";
+const KIND = process.env.CLUSTERPILOT_PROBE_WS_KIND ?? "pods";
 const CHANNEL = "resources";
 
 const DEFAULT_WAIT_MS = 60_000;
@@ -56,7 +56,7 @@ const MARGIN_MS = 10_000; // stay this far under the harness leg bound
 const FLOOR_MS = 5_000; // never wait less than this even under a tight bound
 
 if (ORIGIN === "") {
-  console.error("watch-schema: KUBEVIEW_PROBE_ORIGIN unset — leg cannot run");
+  console.error("watch-schema: CLUSTERPILOT_PROBE_ORIGIN unset — leg cannot run");
   process.exit(2);
 }
 if (typeof WebSocket !== "function") {
@@ -64,8 +64,8 @@ if (typeof WebSocket !== "function") {
   process.exit(2);
 }
 
-let waitMs = Number(process.env.KUBEVIEW_PROBE_WS_WAIT_MS) || DEFAULT_WAIT_MS;
-const legTimeoutS = Number(process.env.KUBEVIEW_CHECK_LEG_TIMEOUT);
+let waitMs = Number(process.env.CLUSTERPILOT_PROBE_WS_WAIT_MS) || DEFAULT_WAIT_MS;
+const legTimeoutS = Number(process.env.CLUSTERPILOT_CHECK_LEG_TIMEOUT);
 if (Number.isFinite(legTimeoutS) && legTimeoutS > 0) {
   waitMs = Math.min(waitMs, Math.max(FLOOR_MS, legTimeoutS * 1000 - MARGIN_MS));
 }

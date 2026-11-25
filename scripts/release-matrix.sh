@@ -26,12 +26,12 @@
 # Statuses: built · skipped · degraded · failed
 #
 # Env:
-#   KUBEVIEW_SKIP_SMOKE=true         build only — no per-artifact smoke run
-#   KUBEVIEW_TYPE_<TARGET>=<type>    per-target jpackage type override, e.g.
-#                                  KUBEVIEW_TYPE_MACOS_ARM64=pkg (README's
+#   CLUSTERPILOT_SKIP_SMOKE=true         build only — no per-artifact smoke run
+#   CLUSTERPILOT_TYPE_<TARGET>=<type>    per-target jpackage type override, e.g.
+#                                  CLUSTERPILOT_TYPE_MACOS_ARM64=pkg (README's
 #                                  headless-dmg caveat) or =msi on Windows
 #   (plus every scripts/release-build.sh env var — JAVA_HOME, GRADLEW,
-#    KUBEVIEW_SKIP_UI, … — passed straight through)
+#    CLUSTERPILOT_SKIP_UI, … — passed straight through)
 #
 # Per-target logs: server/build/release-logs/<target>.log (+ -smoke.log).
 
@@ -40,7 +40,7 @@ set -uo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DIST_DIR="$ROOT_DIR/server/build/dist"
 LOG_DIR="$ROOT_DIR/server/build/release-logs"
-SKIP_SMOKE="${KUBEVIEW_SKIP_SMOKE:-false}"
+SKIP_SMOKE="${CLUSTERPILOT_SKIP_SMOKE:-false}"
 
 log() { echo "release-matrix: $*"; }
 
@@ -82,14 +82,14 @@ record() {
 }
 
 # newest file/dir produced in dist/ since $MARKER
-produced_file() { find "$DIST_DIR" -maxdepth 1 -type f -name 'kubeview-*' -newer "$1" | head -1 || true; }
+produced_file() { find "$DIST_DIR" -maxdepth 1 -type f -name 'clusterpilot-*' -newer "$1" | head -1 || true; }
 produced_dir()  { find "$DIST_DIR" -mindepth 1 -maxdepth 1 -type d -newer "$1" | head -1 || true; }
 
 # Runs release-build.sh for one jpackage type; echoes the artifact path on
 # success. Returns release-build's exit code.
 run_build() {
   local type="$1" tlog="$2"
-  KUBEVIEW_RELEASE_TYPE="$type" "$ROOT_DIR/scripts/release-build.sh" \
+  CLUSTERPILOT_RELEASE_TYPE="$type" "$ROOT_DIR/scripts/release-build.sh" \
     >"$tlog" 2>&1
 }
 
@@ -131,7 +131,7 @@ build_appimage() {
   [[ -n "$appdir" ]] || return 1
 
   if command -v appimagetool >/dev/null; then
-    artifact="$DIST_DIR/kubeview-${VERSION:-unknown}-linux-${HOST_ARCH}.AppImage"
+    artifact="$DIST_DIR/clusterpilot-${VERSION:-unknown}-linux-${HOST_ARCH}.AppImage"
     if ! appimagetool "$appdir" "$artifact" >>"$tlog" 2>&1; then
       record "linux-appimage" "failed" "appimagetool failed — see $tlog"
       return 0
@@ -146,7 +146,7 @@ build_appimage() {
   fi
 
   # Degraded path (ConOps §4): tar.gz of the app image + a launcher script.
-  stage="$(mktemp -d "${TMPDIR:-/tmp}/kubeview-appimage.XXXXXX")"
+  stage="$(mktemp -d "${TMPDIR:-/tmp}/clusterpilot-appimage.XXXXXX")"
   cp -R "$appdir" "$stage/" \
     || { echo "cp -R $appdir into staging dir failed" >>"$tlog"; rm -rf "$stage"; return 1; }
   launcher_rel="$(cd "$stage" && find . -type f -path '*/bin/*' \
@@ -157,14 +157,14 @@ build_appimage() {
     rm -rf "$stage"
     return 1
   fi
-  cat > "$stage/kubeview-run.sh" <<EOF
+  cat > "$stage/clusterpilot-run.sh" <<EOF
 #!/bin/sh
-# KubeView AppImage fallback launcher (ConOps §4 — appimagetool absent on the
+# ClusterPilot AppImage fallback launcher (ConOps §4 — appimagetool absent on the
 # build host). Runs the unpacked jpackage app image next to this script.
 exec "\$(dirname "\$0")/$launcher_rel" "\$@"
 EOF
-  chmod +x "$stage/kubeview-run.sh"
-  tarball="$DIST_DIR/kubeview-${VERSION:-unknown}-linux-${HOST_ARCH}-appimage.tar.gz"
+  chmod +x "$stage/clusterpilot-run.sh"
+  tarball="$DIST_DIR/clusterpilot-${VERSION:-unknown}-linux-${HOST_ARCH}-appimage.tar.gz"
   (cd "$stage" && tar -czf "$tarball" .) || { rm -rf "$stage"; return 1; }
   rm -rf "$stage"
   run_smoke "$tarball" "$slog"
@@ -188,8 +188,8 @@ for spec in "${MATRIX[@]}"; do
     continue
   fi
 
-  # Per-target type override, e.g. KUBEVIEW_TYPE_MACOS_ARM64=pkg.
-  override_var="KUBEVIEW_TYPE_$(echo "$id" | tr 'a-z-' 'A-Z_')"
+  # Per-target type override, e.g. CLUSTERPILOT_TYPE_MACOS_ARM64=pkg.
+  override_var="CLUSTERPILOT_TYPE_$(echo "$id" | tr 'a-z-' 'A-Z_')"
   type="${!override_var:-$type}"
 
   tlog="$LOG_DIR/$id.log"
@@ -229,7 +229,7 @@ done
 
 # --- report -----------------------------------------------------------------------------
 echo
-echo "== KubeView release matrix (host: $HOST_OS/$HOST_ARCH) =="
+echo "== ClusterPilot release matrix (host: $HOST_OS/$HOST_ARCH) =="
 printf '%-16s %-9s %s\n' "target" "status" "artifact / detail"
 printf '%-16s %-9s %s\n' "----------------" "---------" "----------------"
 built=0; skipped=0; degraded=0; failed=0

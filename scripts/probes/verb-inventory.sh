@@ -8,7 +8,7 @@
 # rather than asserted.
 #
 # Scanned set: every *.sh / *.mjs file directly under
-# ${KUBEVIEW_PROBE_DIR:-scripts/probes} — executable or not. The harness only
+# ${CLUSTERPILOT_PROBE_DIR:-scripts/probes} — executable or not. The harness only
 # runs executable files as legs, but a non-executable sibling can be sourced
 # or `node file.mjs`d by a leg, so the whole directory is audited. Minus this
 # file, the sourced library fixture.sh, and every fixture-* leg (the opt-in
@@ -326,11 +326,11 @@
 #
 # Standalone:
 #   ./scripts/probes/verb-inventory.sh
-#   KUBEVIEW_PROBE_DIR=/path/to/probes ./scripts/probes/verb-inventory.sh
+#   CLUSTERPILOT_PROBE_DIR=/path/to/probes ./scripts/probes/verb-inventory.sh
 set -uo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-PROBE_DIR="${KUBEVIEW_PROBE_DIR:-$ROOT_DIR/scripts/probes}"
+PROBE_DIR="${CLUSTERPILOT_PROBE_DIR:-$ROOT_DIR/scripts/probes}"
 SELF="verb-inventory.sh"
 
 if [[ ! -d "$PROBE_DIR" ]]; then

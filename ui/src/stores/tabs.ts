@@ -70,6 +70,6 @@ export const useTabs = create<TabsState>()(
 
       setActive: (id) => set({ activeId: id }),
     }),
-    { name: "kubeview:tabs" },
+    { name: "clusterpilot:tabs" },
   ),
 );

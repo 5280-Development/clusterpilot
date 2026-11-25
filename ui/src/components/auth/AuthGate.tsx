@@ -20,13 +20,13 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     // Mid-session expiry: the API wrapper signals 401s globally.
     const on401 = () => {
       try {
-        window.location.assign("/oauth2/authorization/kubeview");
+        window.location.assign("/oauth2/authorization/clusterpilot");
       } catch {
         // jsdom can't navigate — tests assert the sign-in screen instead
       }
     };
-    window.addEventListener("kubeview:unauthorized", on401);
-    return () => window.removeEventListener("kubeview:unauthorized", on401);
+    window.addEventListener("clusterpilot:unauthorized", on401);
+    return () => window.removeEventListener("clusterpilot:unauthorized", on401);
   }, []);
 
   if (isLoading) {
@@ -41,7 +41,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
       <div className="flex h-screen flex-col items-center justify-center gap-3">
         <p className="text-sm">Sign in required</p>
         <a
-          href="/oauth2/authorization/kubeview"
+          href="/oauth2/authorization/clusterpilot"
           className="rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground"
         >
           Sign in with SSO

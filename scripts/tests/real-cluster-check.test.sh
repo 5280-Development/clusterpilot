@@ -30,7 +30,7 @@ _alive() {
   [[ "$(ps -o stat= -p "$1" 2>/dev/null || true)" != Z* ]]
 }
 
-SCRATCH="$(mktemp -d "${TMPDIR:-/tmp}/kubeview-harness-test.XXXXXX")"
+SCRATCH="$(mktemp -d "${TMPDIR:-/tmp}/clusterpilot-harness-test.XXXXXX")"
 cleanup_test() {
   pkill -f "$SCRATCH" 2>/dev/null || true
   rm -rf "$SCRATCH"
@@ -75,8 +75,8 @@ run_stubbed() { # run_stubbed <probe-dir> [extra env VAR=val ...] -- [harness ar
   while [[ $# -gt 0 && "$1" != "--" ]]; do envs+=("$1"); shift; done
   [[ "${1:-}" == "--" ]] && shift
   args=("$@")
-  env PATH="$STUBBIN:$PATH" KUBEVIEW_PROBE_DIR="$probes" \
-      KUBEVIEW_CHECK_JAR="$STUBBIN/fake.jar" "${envs[@]+"${envs[@]}"}" \
+  env PATH="$STUBBIN:$PATH" CLUSTERPILOT_PROBE_DIR="$probes" \
+      CLUSTERPILOT_CHECK_JAR="$STUBBIN/fake.jar" "${envs[@]+"${envs[@]}"}" \
       "$HARNESS" ${args[@]+"${args[@]}"} 2>&1
 }
 
@@ -121,7 +121,7 @@ cat > "$PROBE_ORDER/10-zulu.sh" <<'EOF'
 exit 0
 EOF
 chmod +x "$PROBE_ORDER"/*
-out="$(KUBECONFIG=/dev/null KUBEVIEW_PROBE_DIR="$PROBE_ORDER" "$HARNESS" 2>&1)"
+out="$(KUBECONFIG=/dev/null CLUSTERPILOT_PROBE_DIR="$PROBE_ORDER" "$HARNESS" 2>&1)"
 rc=$?
 expect "skip-gate exit code" "$rc" "0"
 order="$(echo "$out" | grep -E '^(02-alpha|05-mike|10-zulu)' | awk '{print $1}' | tr '\n' ' ' | sed 's/ $//')"
@@ -180,7 +180,7 @@ exit 0
 EOF
 chmod +x "$PROBE_TO"/*
 t0=$(date +%s)
-out="$(run_stubbed "$PROBE_TO" KUBEVIEW_CHECK_LEG_TIMEOUT=3)"
+out="$(run_stubbed "$PROBE_TO" CLUSTERPILOT_CHECK_LEG_TIMEOUT=3)"
 rc=$?
 elapsed=$(( $(date +%s) - t0 ))
 if [[ $elapsed -lt 20 ]]; then
@@ -290,8 +290,8 @@ chmod +x "$PROBE_SI/fixture-10-sleeper.sh"
 #      by cleanup (the orphan mechanism under test)
 perl -MPOSIX -e 'POSIX::setsid() >= 0 or die "setsid: $!";
                  $SIG{INT}="DEFAULT"; exec @ARGV' \
-     env PATH="$STUBBIN:$PATH" KUBEVIEW_PROBE_DIR="$PROBE_SI" \
-     KUBEVIEW_CHECK_JAR="$STUBBIN/fake.jar" \
+     env PATH="$STUBBIN:$PATH" CLUSTERPILOT_PROBE_DIR="$PROBE_SI" \
+     CLUSTERPILOT_CHECK_JAR="$STUBBIN/fake.jar" \
      "$HARNESS" --with-fixture > "$SCRATCH/sigint-run.out" 2>&1 &
 si_harness=$!
 deadline=$(( $(date +%s) + 30 ))
@@ -331,7 +331,7 @@ fi
 # ==============================================================================
 # 7. no leaks: harness work dirs removed, stub java server reaped
 # ==============================================================================
-leftover_work="$(find "${TMPDIR:-/tmp}" -maxdepth 1 -name 'kubeview-real-cluster.*' -newer "$STUBBIN/fake.jar" 2>/dev/null | wc -l | tr -d ' ')"
+leftover_work="$(find "${TMPDIR:-/tmp}" -maxdepth 1 -name 'clusterpilot-real-cluster.*' -newer "$STUBBIN/fake.jar" 2>/dev/null | wc -l | tr -d ' ')"
 expect "harness work dirs cleaned up" "$leftover_work" "0"
 pgrep -f "$STUBBIN/server.cjs" >/dev/null 2>&1 \
   && bad "stub java server still running after teardown" \

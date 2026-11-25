@@ -7,8 +7,8 @@
 # opener but never carry traffic; only this leg proves the tunnel moves
 # bytes:
 #   POST   /api/clusters/{ctx}/portforwards        -> 201 TunnelDescriptor
-#          {kind:"services", namespace:"kubeview-e2e",
-#           name:"kubeview-e2e-nginx", remotePort:80}  (ephemeral localPort)
+#          {kind:"services", namespace:"clusterpilot-e2e",
+#           name:"clusterpilot-e2e-nginx", remotePort:80}  (ephemeral localPort)
 #   GET    http://127.0.0.1:<descriptor.localPort>/ -> 200 + nginx body
 #   DELETE /api/clusters/{ctx}/portforwards/{id}   -> 204
 #   GET    /api/clusters/{ctx}/portforwards        -> id absent
@@ -25,38 +25,38 @@
 # trap so a killed leg does not leak its tunnel.
 #
 # Leg contract (see scripts/real-cluster-check.sh header):
-#   env  KUBEVIEW_PROBE_ORIGIN   base URL of the booted local-mode server
-#   env  KUBEVIEW_CHECK_CONTEXT  kubeconfig context under test
+#   env  CLUSTERPILOT_PROBE_ORIGIN   base URL of the booted local-mode server
+#   env  CLUSTERPILOT_CHECK_CONTEXT  kubeconfig context under test
 #   exit 0 PASS · 2 SKIP (cannot run on this host) · 1 FAIL — every FAIL cell
 #   dumps the raw request/response for triage (ConOps §6).
 #
 # Env overrides:
-#   KUBEVIEW_PROBE_REQ_TIMEOUT   per-request curl bound, seconds (60)
-#   KUBEVIEW_PF_HTTP_WAIT        seconds the HTTP cell may retry while the
+#   CLUSTERPILOT_PROBE_REQ_TIMEOUT   per-request curl bound, seconds (60)
+#   CLUSTERPILOT_PF_HTTP_WAIT        seconds the HTTP cell may retry while the
 #                                tunnel's upstream dial lands (20)
-#   KUBEVIEW_PF_HTTP_PORT        counterfactual-failure seam: curl this port
+#   CLUSTERPILOT_PF_HTTP_PORT        counterfactual-failure seam: curl this port
 #                                instead of the descriptor's localPort — a
 #                                port the tunnel never opened must produce
 #                                the FAIL cell + raw dump
 #
 # Standalone:
-#   KUBEVIEW_PROBE_ORIGIN=http://127.0.0.1:<port> \
-#   KUBEVIEW_CHECK_CONTEXT=docker-desktop \
+#   CLUSTERPILOT_PROBE_ORIGIN=http://127.0.0.1:<port> \
+#   CLUSTERPILOT_CHECK_CONTEXT=docker-desktop \
 #     ./scripts/probes/fixture-port-forward.sh
 #   (after contexts-connect.sh connected the context and fixture_apply ran)
 set -uo pipefail
 
-ORIGIN="${KUBEVIEW_PROBE_ORIGIN:-}"
-CONTEXT="${KUBEVIEW_CHECK_CONTEXT:-docker-desktop}"
-REQ_TIMEOUT="${KUBEVIEW_PROBE_REQ_TIMEOUT:-60}"
-HTTP_WAIT="${KUBEVIEW_PF_HTTP_WAIT:-20}"
-HTTP_PORT_OVERRIDE="${KUBEVIEW_PF_HTTP_PORT:-}"
-FIXTURE_NS="kubeview-e2e"
-FIXTURE_SVC="kubeview-e2e-nginx"
+ORIGIN="${CLUSTERPILOT_PROBE_ORIGIN:-}"
+CONTEXT="${CLUSTERPILOT_CHECK_CONTEXT:-docker-desktop}"
+REQ_TIMEOUT="${CLUSTERPILOT_PROBE_REQ_TIMEOUT:-60}"
+HTTP_WAIT="${CLUSTERPILOT_PF_HTTP_WAIT:-20}"
+HTTP_PORT_OVERRIDE="${CLUSTERPILOT_PF_HTTP_PORT:-}"
+FIXTURE_NS="clusterpilot-e2e"
+FIXTURE_SVC="clusterpilot-e2e-nginx"
 FIXTURE_SVC_PORT=80
 
 if [[ -z "$ORIGIN" ]]; then
-  echo "fixture-port-forward: KUBEVIEW_PROBE_ORIGIN unset — leg cannot run" >&2
+  echo "fixture-port-forward: CLUSTERPILOT_PROBE_ORIGIN unset — leg cannot run" >&2
   exit 2
 fi
 for tool in curl jq; do
@@ -166,7 +166,7 @@ fi
 # --- cell 2: real HTTP bytes through the tunnel --------------------------------
 # The listener is bound before POST answers, but the upstream SPDY/WebSocket
 # dial to the apiserver can lag it — a bounded retry is legitimate, a single
-# shot is a flake source. KUBEVIEW_PF_HTTP_PORT swaps the dialed port (a port
+# shot is a flake source. CLUSTERPILOT_PF_HTTP_PORT swaps the dialed port (a port
 # the tunnel never opened must FAIL + dump the raw curl error).
 if [[ -n "$TUNNEL_ID" ]]; then
   HTTP_PORT="${HTTP_PORT_OVERRIDE:-$LOCAL_PORT}"

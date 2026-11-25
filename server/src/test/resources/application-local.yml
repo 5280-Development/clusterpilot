@@ -15,9 +15,9 @@ spring:
       - org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration
       - org.springframework.boot.autoconfigure.data.jpa.JpaRepositoriesAutoConfiguration
 
-kubeview:
-  kubeconfig-path: /nonexistent/kubeview-test-kubeconfig
+clusterpilot:
+  kubeconfig-path: /nonexistent/clusterpilot-test-kubeconfig
   # Same determinism pin as kubeconfig-path: the saved-kubeconfigs dir merges
   # into the local credential listing (REQ-305.2), so local-profile ITs must
-  # not pick up a developer's real ~/.kubeview/kubeconfigs.
-  kubeconfigs-path: /nonexistent/kubeview-test-kubeconfigs
+  # not pick up a developer's real ~/.clusterpilot/kubeconfigs.
+  kubeconfigs-path: /nonexistent/clusterpilot-test-kubeconfigs

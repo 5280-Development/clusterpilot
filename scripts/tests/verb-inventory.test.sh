@@ -22,7 +22,7 @@ expect() { # expect <desc> <actual> <expected>
   else bad "$1 — expected [$3], got [$2]"; fi
 }
 
-SCRATCH="$(mktemp -d "${TMPDIR:-/tmp}/kubeview-verbscan-test.XXXXXX")"
+SCRATCH="$(mktemp -d "${TMPDIR:-/tmp}/clusterpilot-verbscan-test.XXXXXX")"
 trap 'rm -rf "$SCRATCH"' EXIT
 
 mk_leg() { # mk_leg <name> <body...> — executable probe in $PROBES
@@ -32,7 +32,7 @@ mk_leg() { # mk_leg <name> <body...> — executable probe in $PROBES
 }
 
 run_scan() { # run_scan -> stdout; rc in $?
-  KUBEVIEW_PROBE_DIR="$PROBES" "$SCAN" 2>&1
+  CLUSTERPILOT_PROBE_DIR="$PROBES" "$SCAN" 2>&1
 }
 
 echo "== verb-inventory regression suite =="
@@ -167,7 +167,7 @@ echo "$out" | grep -q '01-watch-good\|fixture-06' \
 # ==============================================================================
 # 5. probe-dir edge: absent -> SKIP(2); empty -> PASS(0)
 # ==============================================================================
-out="$(KUBEVIEW_PROBE_DIR="$SCRATCH/nonexistent" "$SCAN" 2>&1)"; rc=$?
+out="$(CLUSTERPILOT_PROBE_DIR="$SCRATCH/nonexistent" "$SCAN" 2>&1)"; rc=$?
 expect "absent probe dir exit" "$rc" "2"
 PROBES="$SCRATCH/p5"; mkdir -p "$PROBES"
 out="$(run_scan)"; rc=$?

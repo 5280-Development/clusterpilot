@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useNavigate } from "react-router";
 import { ChevronDown, HeartPulse, Search } from "lucide-react";
+import { AppIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -75,7 +76,10 @@ export function TopBar() {
 
   return (
     <header className="flex h-10 shrink-0 items-center gap-2 border-b bg-card px-3">
-      <span className="mr-2 text-sm font-semibold tracking-tight">KubeView</span>
+      <AppIcon className="size-5 text-emerald-400" />
+      <span className="mr-2 text-sm font-semibold tracking-tight">
+        ClusterPilot
+      </span>
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>

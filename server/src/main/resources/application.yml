@@ -1,7 +1,7 @@
 spring:
   application:
-    name: kubeview
-  # Plain `java -jar kubeview.jar` runs local mode (ConOps §3: bind 127.0.0.1,
+    name: clusterpilot
+  # Plain `java -jar clusterpilot.jar` runs local mode (ConOps §3: bind 127.0.0.1,
   # no login, filesystem kubeconfig). Hosted deployments set
   # SPRING_PROFILES_ACTIVE=hosted.
   profiles:
@@ -21,14 +21,14 @@ springdoc:
     tags-sorter: alpha
     operations-sorter: alpha
 
-kubeview:
+clusterpilot:
   # Local-mode kubeconfig location. $KUBECONFIG may hold a colon-separated list;
   # merging/lookup is implemented by the filesystem CredentialSource
   # (IMPL-cluster-connections). Default mirrors kubectl.
   kubeconfig-path: ${KUBECONFIG:${user.home}/.kube/config}
   # REQ-206.1 — local-mode saved port-forward store (FileSavedPortForwardStore);
   # hosted mode stores them owner-namespaced in the datasource instead.
-  portforwards-path: ${KUBEVIEW_PORTFORWARDS_PATH:${user.home}/.kubeview/portforwards.json}
+  portforwards-path: ${CLUSTERPILOT_PORTFORWARDS_PATH:${user.home}/.clusterpilot/portforwards.json}
   # REQ-401.1/.2 — Prometheus metrics source. Per connected session the server
   # auto-detects in-cluster Prometheus by probing a bounded candidate set
   # (services prometheus-server/prometheus/kube-prometheus-stack-prometheus
@@ -39,6 +39,6 @@ kubeview:
   # context — it always wins over auto-detection, and a configured-but-
   # unreachable override reports unavailable rather than silently falling
   # back. Context names containing dots need bracket notation:
-  #   kubeview.prometheus.urls[gke.p.europe.c1]=http://prometheus:9090
+  #   clusterpilot.prometheus.urls[gke.p.europe.c1]=http://prometheus:9090
   prometheus:
     urls: {}

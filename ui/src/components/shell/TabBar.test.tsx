@@ -92,9 +92,9 @@ describe("TabBar overflow", () => {
     expect(useTabs.getState().tabs.map((t) => t.kind)).toEqual(["configmaps"]);
   });
 
-  it("tabs persist to kubeview:tabs", () => {
+  it("tabs persist to clusterpilot:tabs", () => {
     useTabs.getState().openTab({ kind: "pods", namespace: "default" });
-    const raw = JSON.parse(localStorage.getItem("kubeview:tabs")!);
+    const raw = JSON.parse(localStorage.getItem("clusterpilot:tabs")!);
     expect(raw.state.tabs).toHaveLength(1);
     expect(raw.state.tabs[0].kind).toBe("pods");
   });

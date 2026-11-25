@@ -8,8 +8,8 @@
 #   POST /api/clusters/{context}/connect -> ClusterConnection (status CONNECTED)
 #
 # Leg contract (see scripts/real-cluster-check.sh header):
-#   env  KUBEVIEW_PROBE_ORIGIN   base URL of the booted local-mode server
-#   env  KUBEVIEW_CHECK_CONTEXT  kubeconfig context under test
+#   env  CLUSTERPILOT_PROBE_ORIGIN   base URL of the booted local-mode server
+#   env  CLUSTERPILOT_CHECK_CONTEXT  kubeconfig context under test
 #   exit 0 PASS · 2 SKIP (cannot run on this host) · 1 FAIL — every FAIL cell
 #   dumps the raw request/response for triage (ConOps §6).
 #
@@ -17,16 +17,16 @@
 # REQ-602.5's verb scan audits this file.
 #
 # Standalone:
-#   KUBEVIEW_PROBE_ORIGIN=http://127.0.0.1:<port> \
-#   KUBEVIEW_CHECK_CONTEXT=docker-desktop ./scripts/probes/contexts-connect.sh
+#   CLUSTERPILOT_PROBE_ORIGIN=http://127.0.0.1:<port> \
+#   CLUSTERPILOT_CHECK_CONTEXT=docker-desktop ./scripts/probes/contexts-connect.sh
 set -uo pipefail
 
-ORIGIN="${KUBEVIEW_PROBE_ORIGIN:-}"
-CONTEXT="${KUBEVIEW_CHECK_CONTEXT:-docker-desktop}"
-REQ_TIMEOUT="${KUBEVIEW_PROBE_REQ_TIMEOUT:-60}"
+ORIGIN="${CLUSTERPILOT_PROBE_ORIGIN:-}"
+CONTEXT="${CLUSTERPILOT_CHECK_CONTEXT:-docker-desktop}"
+REQ_TIMEOUT="${CLUSTERPILOT_PROBE_REQ_TIMEOUT:-60}"
 
 if [[ -z "$ORIGIN" ]]; then
-  echo "contexts-connect: KUBEVIEW_PROBE_ORIGIN unset — leg cannot run" >&2
+  echo "contexts-connect: CLUSTERPILOT_PROBE_ORIGIN unset — leg cannot run" >&2
   exit 2
 fi
 for tool in curl jq; do

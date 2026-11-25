@@ -4,7 +4,7 @@ plugins {
     id 'io.spring.dependency-management' version '1.1.7'
 }
 
-group = 'com.kubeview'
+group = 'io.github.fifty280.cluster.pilot'
 version = '0.0.1-SNAPSHOT'
 
 java {
@@ -21,7 +21,7 @@ ext {
     fabric8Version = '7.9.0'
     // -Pskip.ui=true is the default: skip the npm cycle; a committed
     // ../ui/dist (Vite layout) is still copied into the jar (see processResources).
-    skipUi = (findProperty('kubeview.skip.ui') ?: 'true').toBoolean()
+    skipUi = (findProperty('clusterpilot.skip.ui') ?: 'true').toBoolean()
 }
 
 repositories {
@@ -92,15 +92,15 @@ tasks.register('exportOpenApiSpec', Exec) {
     dependsOn 'bootJar'
     workingDir rootProject.projectDir
     commandLine 'bash', 'scripts/export-openapi.sh',
-        layout.buildDirectory.file('libs/kubeview.jar').get().asFile.absolutePath,
+        layout.buildDirectory.file('libs/clusterpilot.jar').get().asFile.absolutePath,
         uiDir.absolutePath
 }
 
 // ---- Artifacts --------------------------------------------------------------
 
 tasks.named('bootJar') {
-    archiveFileName = 'kubeview.jar'
-    mainClass = 'com.kubeview.KubeviewApplication'
+    archiveFileName = 'clusterpilot.jar'
+    mainClass = 'io.github.fifty280.cluster.pilot.ClusterPilotApplication'
 }
 
 // ---- Tests ------------------------------------------------------------------
@@ -142,7 +142,7 @@ tasks.register('verify') {
 }
 
 // `mvn verify` ran surefire + failsafe together — build should gate on both.
-// UI vitest suite gates too when the UI build is enabled (-Pkubeview.skip.ui=false).
+// UI vitest suite gates too when the UI build is enabled (-Pclusterpilot.skip.ui=false).
 tasks.named('check') {
     dependsOn 'integrationTest'
     dependsOn 'uiNpmTest'
@@ -157,10 +157,10 @@ tasks.register('releasePackage') {
     def inputDir = layout.buildDirectory.dir('package-input')
     def runtimeDir = layout.buildDirectory.dir('jlink-runtime')
     def distDir = layout.buildDirectory.dir('dist')
-    def jdkHome = findProperty('kubeview.release.jdk.home') ?: System.getProperty('java.home')
-    def mainClass = findProperty('kubeview.release.main-class') ?: 'com.kubeview.launcher.DesktopLauncher'
-    def type = findProperty('kubeview.release.type') ?: 'dmg'
-    def appVersion = (findProperty('kubeview.release.app-version') ?: version.toString()) - '-SNAPSHOT'
+    def jdkHome = findProperty('clusterpilot.release.jdk.home') ?: System.getProperty('java.home')
+    def mainClass = findProperty('clusterpilot.release.main-class') ?: 'io.github.fifty280.cluster.pilot.launcher.DesktopLauncher'
+    def type = findProperty('clusterpilot.release.type') ?: 'dmg'
+    def appVersion = (findProperty('clusterpilot.release.app-version') ?: version.toString()) - '-SNAPSHOT'
     def modules = 'java.base,java.desktop,java.instrument,java.management,java.management.rmi,java.naming,java.net.http,java.prefs,java.rmi,java.scripting,java.security.jgss,java.security.sasl,java.sql,java.sql.rowset,java.transaction.xa,java.xml,jdk.crypto.cryptoki,jdk.crypto.ec,jdk.jfr,jdk.localedata,jdk.unsupported,jdk.unsupported.desktop,jdk.zipfs'
     doLast {
         delete inputDir, runtimeDir
@@ -183,11 +183,11 @@ tasks.register('releasePackage') {
         exec {
             executable "${jdkHome}/bin/jpackage"
             args '--type', type,
-                 '--name', 'kubeview',
+                 '--name', 'clusterpilot',
                  '--app-version', appVersion,
-                 '--vendor', 'KubeView',
+                 '--vendor', 'ClusterPilot',
                  '--input', inputDir.get().asFile,
-                 '--main-jar', 'kubeview.jar',
+                 '--main-jar', 'clusterpilot.jar',
                  '--main-class', mainClass,
                  '--runtime-image', runtimeDir.get().asFile,
                  '--dest', distDir.get().asFile

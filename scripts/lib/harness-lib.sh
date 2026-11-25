@@ -12,7 +12,7 @@
 #   harness_context_ready <ctx> [secs]       bounded `kubectl get --raw=/readyz`
 #   harness_find_jar                         echoes the jar path, building it
 #                                            via Gradle when server/build/libs
-#                                            is empty (KUBEVIEW_CHECK_JAR wins)
+#                                            is empty (CLUSTERPILOT_CHECK_JAR wins)
 #   harness_launch_jar <jar> <port> <log>    `java -jar` local mode, PORT=<port>;
 #                                            pid lands in $HARNESS_PID
 #   harness_jar_running                      zombie-aware liveness of HARNESS_PID
@@ -24,7 +24,7 @@
 #   harness_tail_log <file> [prefix] [lines] indented log tail to stderr
 #
 # Env consumed:
-#   KUBEVIEW_CHECK_JAR   explicit jar path (skips glob + Gradle fallback)
+#   CLUSTERPILOT_CHECK_JAR   explicit jar path (skips glob + Gradle fallback)
 #   GRADLEW              gradle executable for the build fallback
 #                        (default $HARNESS_ROOT/gradlew)
 
@@ -67,12 +67,12 @@ _harness_newest_jar() {
 }
 
 harness_find_jar() {
-  if [[ -n "${KUBEVIEW_CHECK_JAR:-}" ]]; then
-    [[ -f "$KUBEVIEW_CHECK_JAR" ]] || {
-      harness_log "KUBEVIEW_CHECK_JAR not found: $KUBEVIEW_CHECK_JAR"
+  if [[ -n "${CLUSTERPILOT_CHECK_JAR:-}" ]]; then
+    [[ -f "$CLUSTERPILOT_CHECK_JAR" ]] || {
+      harness_log "CLUSTERPILOT_CHECK_JAR not found: $CLUSTERPILOT_CHECK_JAR"
       return 1
     }
-    echo "$KUBEVIEW_CHECK_JAR"
+    echo "$CLUSTERPILOT_CHECK_JAR"
     return 0
   fi
   local jar
@@ -91,7 +91,7 @@ harness_find_jar() {
 
 # Launches `java -jar` in local mode (plain java -jar is local mode per
 # application.yml — loopback bind, no login, filesystem kubeconfig). PORT is
-# the resolved loopback port the caller announced as KUBEVIEW_PROBE_ORIGIN.
+# the resolved loopback port the caller announced as CLUSTERPILOT_PROBE_ORIGIN.
 harness_launch_jar() {
   local jar="$1" port="$2" log="$3"
   env -u SPRING_PROFILES_ACTIVE \

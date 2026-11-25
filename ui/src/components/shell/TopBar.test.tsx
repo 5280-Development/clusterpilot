@@ -126,7 +126,7 @@ describe("TopBar", () => {
   });
 
   it("auto-reconnects a persisted context that isn't connected", async () => {
-    // A reload restores shell context from kubeview:shell while the server's
+    // A reload restores shell context from clusterpilot:shell while the server's
     // cluster list is still empty — the picker must reconnect it.
     useShell.setState({ context: "prod" });
     const fetchMock = vi.mocked(fetch);

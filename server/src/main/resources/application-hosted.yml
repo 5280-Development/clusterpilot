@@ -1,53 +1,53 @@
 # REQ-001.3 — hosted mode: OIDC authentication required for every API and WS
-# endpoint (see HostedSecurityConfig). All kubeview.hosted.* values are
+# endpoint (see HostedSecurityConfig). All clusterpilot.hosted.* values are
 # REQUIRED — an unset value fails boot (fail-closed), they must be supplied
 # via environment in the deployment.
 server:
   # Behind a TLS-terminating ingress/listener — not loopback.
-  address: ${KUBEVIEW_BIND_ADDRESS:0.0.0.0}
+  address: ${CLUSTERPILOT_BIND_ADDRESS:0.0.0.0}
 
-kubeview:
+clusterpilot:
   hosted:
-    issuer-uri: ${KUBEVIEW_OIDC_ISSUER_URI:}
-    client-id: ${KUBEVIEW_OIDC_CLIENT_ID:}
-    client-secret: ${KUBEVIEW_OIDC_CLIENT_SECRET:}
+    issuer-uri: ${CLUSTERPILOT_OIDC_ISSUER_URI:}
+    client-id: ${CLUSTERPILOT_OIDC_CLIENT_ID:}
+    client-secret: ${CLUSTERPILOT_OIDC_CLIENT_SECRET:}
     # Comma-separated origins allowed to open /ws connections.
-    allowed-origins: ${KUBEVIEW_ALLOWED_ORIGINS:}
+    allowed-origins: ${CLUSTERPILOT_ALLOWED_ORIGINS:}
     # Optional expected JWT `aud` for bearer-token validation.
-    audience: ${KUBEVIEW_OIDC_AUDIENCE:}
+    audience: ${CLUSTERPILOT_OIDC_AUDIENCE:}
     # REQ-014.5 — `groups`/`roles` claim value marking a principal as a
     # shared-cluster registry admin (admin CRUD over /api/admin/clusters).
-    admin-role: ${KUBEVIEW_ADMIN_ROLE:admin}
+    admin-role: ${CLUSTERPILOT_ADMIN_ROLE:admin}
     # REQ-014.6 — TTL of the per-principal visible-context-name cache that
     # keeps per-frame WS delivery and per-request HTTP authorization checks
     # O(1). Bounds revocation staleness: a revoked context may keep passing
     # the delivery check for at most this long (subscribe checks are live).
-    authorization-cache-ttl: ${KUBEVIEW_AUTHORIZATION_CACHE_TTL:5s}
+    authorization-cache-ttl: ${CLUSTERPILOT_AUTHORIZATION_CACHE_TTL:5s}
     # REQ-014.3 — credential vault key source. Exactly one required
     # (fail-closed at boot when neither is configured):
     #   vault.key            — base64 AES key (16/24/32 bytes) via env, or
     #   vault.keystore.path  — JCEKS/PKCS12 keystore holding a secret-key entry
     vault:
-      key: ${KUBEVIEW_VAULT_KEY:}
+      key: ${CLUSTERPILOT_VAULT_KEY:}
       keystore:
-        path: ${KUBEVIEW_VAULT_KEYSTORE_PATH:}
-        type: ${KUBEVIEW_VAULT_KEYSTORE_TYPE:JCEKS}
-        password: ${KUBEVIEW_VAULT_KEYSTORE_PASSWORD:}
-        key-alias: ${KUBEVIEW_VAULT_KEY_ALIAS:kubeview-vault}
-        key-password: ${KUBEVIEW_VAULT_KEY_PASSWORD:}
+        path: ${CLUSTERPILOT_VAULT_KEYSTORE_PATH:}
+        type: ${CLUSTERPILOT_VAULT_KEYSTORE_TYPE:JCEKS}
+        password: ${CLUSTERPILOT_VAULT_KEYSTORE_PASSWORD:}
+        key-alias: ${CLUSTERPILOT_VAULT_KEY_ALIAS:clusterpilot-vault}
+        key-password: ${CLUSTERPILOT_VAULT_KEY_PASSWORD:}
   ws:
     # WebSocketConfig reads this key; sourced from the hosted allowed-origins
     # so there is a single required setting.
-    allowed-origin-patterns: ${kubeview.hosted.allowed-origins:}
+    allowed-origin-patterns: ${clusterpilot.hosted.allowed-origins:}
 
 spring:
   # REQ-014.3 — the credential vault is the only persistence in phase 1. H2
-  # (file, in the user's home) is the hosted-dev default; point KUBEVIEW_DB_*
+  # (file, in the user's home) is the hosted-dev default; point CLUSTERPILOT_DB_*
   # at Postgres for production — the schema is Postgres-compatible.
   datasource:
-    url: ${KUBEVIEW_DB_URL:jdbc:h2:file:${user.home}/.kubeview/vault}
-    username: ${KUBEVIEW_DB_USER:kubeview}
-    password: ${KUBEVIEW_DB_PASSWORD:}
+    url: ${CLUSTERPILOT_DB_URL:jdbc:h2:file:${user.home}/.clusterpilot/vault}
+    username: ${CLUSTERPILOT_DB_USER:clusterpilot}
+    password: ${CLUSTERPILOT_DB_PASSWORD:}
   jpa:
     hibernate:
       ddl-auto: update

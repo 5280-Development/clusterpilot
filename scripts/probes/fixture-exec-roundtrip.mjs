@@ -6,19 +6,19 @@
 // against the fixture pod, pumps remote stdout/stderr into base64 `exec`
 // frames, and forwards the process exit code.
 //
-//   1. discover a Ready fixture pod via kubectl (kubeview.dev/e2e objects
-//      in kubeview-e2e only — a bounded poll so a still-starting fixture
+//   1. discover a Ready fixture pod via kubectl (clusterpilot.dev/e2e objects
+//      in clusterpilot-e2e only — a bounded poll so a still-starting fixture
 //      fails bounded, not instantly)
 //   2. subscribe the `exec` channel: params {pod:<pod>,
-//      command:["echo","kubeview-probe"]} — argv form, so no shell path is
+//      command:["echo","clusterpilot-probe"]} — argv form, so no shell path is
 //      needed (REQ-603.5's "true" fallback applies when even argv exec
 //      fails: a bare `["true"]` proves the channel round-trips via its
 //      exit-code:0 frame)
-//   3. assert the decoded stdout stream carries `kubeview-probe`
+//   3. assert the decoded stdout stream carries `clusterpilot-probe`
 //
 // Subscription routing: the exec channel names the pod in params.pod;
 // WatchHub normalizes it into `kind`, so the ack echoes kind=<pod> and
-// every exec frame arrives with kind=<pod>, namespace=kubeview-e2e.
+// every exec frame arrives with kind=<pod>, namespace=clusterpilot-e2e.
 //
 // Policy: an exec subscribe is gated by ExecChannelPolicy — a live
 // connection must exist (contexts-connect.sh, sorted earlier in the
@@ -29,28 +29,28 @@
 // the subscribe params — no exec-input needed).
 //
 // Leg contract (see scripts/real-cluster-check.sh header):
-//   env  KUBEVIEW_PROBE_ORIGIN   base URL of the booted local-mode server
-//   env  KUBEVIEW_CHECK_CONTEXT  kubeconfig context under test
+//   env  CLUSTERPILOT_PROBE_ORIGIN   base URL of the booted local-mode server
+//   env  CLUSTERPILOT_CHECK_CONTEXT  kubeconfig context under test
 //   exit 0 PASS · 2 SKIP (cannot run on this host) · 1 FAIL — every FAIL
 //   cell dumps kubectl diagnostics + every raw frame received for triage.
 //
-// Self-bound: the wait is capped at KUBEVIEW_PROBE_WS_WAIT_MS (default
-// 60s), further clamped ~10s under KUBEVIEW_CHECK_LEG_TIMEOUT when that is
+// Self-bound: the wait is capped at CLUSTERPILOT_PROBE_WS_WAIT_MS (default
+// 60s), further clamped ~10s under CLUSTERPILOT_CHECK_LEG_TIMEOUT when that is
 // set — the harness bound is a backstop, this leg never relies on it.
 //
 // Standalone:
-//   KUBEVIEW_PROBE_ORIGIN=http://127.0.0.1:<port> \
-//   KUBEVIEW_CHECK_CONTEXT=docker-desktop ./scripts/probes/fixture-exec-roundtrip.mjs
+//   CLUSTERPILOT_PROBE_ORIGIN=http://127.0.0.1:<port> \
+//   CLUSTERPILOT_CHECK_CONTEXT=docker-desktop ./scripts/probes/fixture-exec-roundtrip.mjs
 //   (after contexts-connect.sh + fixture_apply on that origin/context)
 
 import { execFileSync } from "node:child_process";
 
-const ORIGIN = process.env.KUBEVIEW_PROBE_ORIGIN ?? "";
-const CONTEXT = process.env.KUBEVIEW_CHECK_CONTEXT ?? "docker-desktop";
-const NAMESPACE = "kubeview-e2e";
-const SELECTOR = "kubeview.dev/e2e=true";
+const ORIGIN = process.env.CLUSTERPILOT_PROBE_ORIGIN ?? "";
+const CONTEXT = process.env.CLUSTERPILOT_CHECK_CONTEXT ?? "docker-desktop";
+const NAMESPACE = "clusterpilot-e2e";
+const SELECTOR = "clusterpilot.dev/e2e=true";
 const CHANNEL = "exec";
-const TOKEN = "kubeview-probe";
+const TOKEN = "clusterpilot-probe";
 const ECHO_COMMAND = ["echo", TOKEN];
 const FALLBACK_COMMAND = ["true"];
 
@@ -63,7 +63,7 @@ const DISCOVERY_POLL_MS = 1_000;
 const EXIT_GRACE_MS = 2_000; // stdout may trail the exit frame briefly
 
 if (ORIGIN === "") {
-  console.error("fixture-exec-roundtrip: KUBEVIEW_PROBE_ORIGIN unset — leg cannot run");
+  console.error("fixture-exec-roundtrip: CLUSTERPILOT_PROBE_ORIGIN unset — leg cannot run");
   process.exit(2);
 }
 if (typeof WebSocket !== "function") {
@@ -71,8 +71,8 @@ if (typeof WebSocket !== "function") {
   process.exit(2);
 }
 
-let waitMs = Number(process.env.KUBEVIEW_PROBE_WS_WAIT_MS) || DEFAULT_WAIT_MS;
-const legTimeoutS = Number(process.env.KUBEVIEW_CHECK_LEG_TIMEOUT);
+let waitMs = Number(process.env.CLUSTERPILOT_PROBE_WS_WAIT_MS) || DEFAULT_WAIT_MS;
+const legTimeoutS = Number(process.env.CLUSTERPILOT_CHECK_LEG_TIMEOUT);
 if (Number.isFinite(legTimeoutS) && legTimeoutS > 0) {
   waitMs = Math.min(waitMs, Math.max(FLOOR_MS, legTimeoutS * 1000 - MARGIN_MS));
 }
@@ -184,7 +184,7 @@ if (pod === null) {
 }
 cell("fixture-pod", "PASS", `fixture pod ${NAMESPACE}/${pod} Ready`);
 
-// 0 = primary `echo kubeview-probe`, 1 = argv fallback `true`.
+// 0 = primary `echo clusterpilot-probe`, 1 = argv fallback `true`.
 let attempt = 0;
 const subscriptionFor = (command) => ({
   type: "subscribe",

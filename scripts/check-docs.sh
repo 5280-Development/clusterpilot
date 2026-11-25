@@ -7,7 +7,7 @@
 # Bash 3.2-safe.
 #
 # What it checks:
-#   * FORWARD env vars — every KUBEVIEW_*/PLAYWRIGHT_* env var read anywhere
+#   * FORWARD env vars — every CLUSTERPILOT_*/PLAYWRIGHT_* env var read anywhere
 #     in the shipped sources (scripts/*.sh, scripts/lib/, scripts/probes/,
 #     scripts/tests/, ui/playwright.config.ts, ui/e2e/*.ts) must be named in
 #     scripts/README.md.
@@ -21,7 +21,7 @@
 #     `#   scripts/…` header synopsis must appear in the README.
 #   * CONTRACT TOKENS — the semantics REQ-605 requires (skip-gate, leg exit
 #     0/2/1 = PASS/SKIP/FAIL, --with-fixture + fixture_apply/fixture_teardown
-#     trap teardown, kubeview-e2e + kubeview.dev/e2e, the D5 findings
+#     trap teardown, clusterpilot-e2e + clusterpilot.dev/e2e, the D5 findings
 #     convention, one-time `npx playwright install chromium`, the TMPDIR
 #     concurrency caveat) each have a required token; absence flags.
 #   * REVERSE PATHS — every `scripts/…` path the README references must
@@ -61,7 +61,7 @@ for f in "$ROOT_DIR"/scripts/*.sh \
 done
 
 # --- forward: every env var the sources read is named in the doc ---------------
-src_vars="$(grep -hoE '(KUBEVIEW|PLAYWRIGHT)_[A-Z0-9_]+' \
+src_vars="$(grep -hoE '(CLUSTERPILOT|PLAYWRIGHT)_[A-Z0-9_]+' \
             "${ENV_SOURCES[@]}" | sort -u)"
 for v in $src_vars; do
   grep -Fq "$v" "$DOC" \
@@ -69,7 +69,7 @@ for v in $src_vars; do
 done
 
 # --- reverse: every env var the doc names is still read by a source -------------
-doc_vars="$(grep -oE '(KUBEVIEW|PLAYWRIGHT)_[A-Z0-9_]+' "$DOC" | sort -u)"
+doc_vars="$(grep -oE '(CLUSTERPILOT|PLAYWRIGHT)_[A-Z0-9_]+' "$DOC" | sort -u)"
 for v in $doc_vars; do
   grep -qhF "$v" "${ENV_SOURCES[@]}" \
     || miss "env var '$v' is named in scripts/README.md but read by no shipped source (stale name?)"
@@ -123,8 +123,8 @@ req "--with-fixture" "--with-fixture flag semantics not documented"
 req "fixture_apply"  "fixture_apply hook not documented"
 req "fixture_teardown" "fixture_teardown hook not documented"
 req "trap"           "trap-guaranteed fixture teardown not documented"
-req "kubeview-e2e"   "fixture namespace kubeview-e2e not documented"
-req "kubeview.dev/e2e" "fixture label kubeview.dev/e2e not documented"
+req "clusterpilot-e2e"   "fixture namespace clusterpilot-e2e not documented"
+req "clusterpilot.dev/e2e" "fixture label clusterpilot.dev/e2e not documented"
 req "e2e-artifacts"  "ui/e2e-artifacts artifact location not documented"
 req "playwright install" "one-time 'npx playwright install chromium' setup not documented"
 req "test:e2e"       "'npm run test:e2e' entry point not documented"

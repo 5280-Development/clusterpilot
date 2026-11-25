@@ -27,7 +27,7 @@ export const useShell = create<ShellState>()(
       setMode: (mode) => set({ mode }),
     }),
     {
-      name: "kubeview:shell",
+      name: "clusterpilot:shell",
       // Persist the last selected context/namespace so a reload reconnects;
       // mode and the filter are session state.
       partialize: (s) => ({ context: s.context, namespace: s.namespace }),

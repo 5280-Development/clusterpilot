@@ -14,7 +14,7 @@
 #
 # Exit codes: 0 all legs PASS/SKIP (or skip-gate) · 1 any leg FAIL or the
 # jar lifecycle failed · 2 usage error (bad args, --with-fixture without
-# scripts/probes/fixture.sh, KUBEVIEW_CHECK_JAR not found).
+# scripts/probes/fixture.sh, CLUSTERPILOT_CHECK_JAR not found).
 #
 # ============================================================================
 # LEG CONTRACT — every probe leg under scripts/probes/ builds against this.
@@ -22,14 +22,14 @@
 #
 # Registration:
 #   Legs are executable *.sh / *.mjs files directly under the probe dir
-#   (default scripts/probes/, overridable via KUBEVIEW_PROBE_DIR for
+#   (default scripts/probes/, overridable via CLUSTERPILOT_PROBE_DIR for
 #   stub-suite testing). They run in sorted filename order. The library file
 #   fixture.sh is never run as a leg.
 #
 # Environment exported to each leg:
-#   KUBEVIEW_PROBE_ORIGIN   http://127.0.0.1:<resolved-port> — base URL of
+#   CLUSTERPILOT_PROBE_ORIGIN   http://127.0.0.1:<resolved-port> — base URL of
 #                           the freshly launched local-mode server
-#   KUBEVIEW_CHECK_CONTEXT  kubeconfig context under test
+#   CLUSTERPILOT_CHECK_CONTEXT  kubeconfig context under test
 #                           (default docker-desktop)
 #   (plus the ambient env — KUBECONFIG, PATH — so legs may kubectl/curl)
 #
@@ -47,7 +47,7 @@
 #   never executes fixture-* legs.
 #
 # Leg runtime bound:
-#   Each leg runs under KUBEVIEW_CHECK_LEG_TIMEOUT (default 300s; 0
+#   Each leg runs under CLUSTERPILOT_CHECK_LEG_TIMEOUT (default 300s; 0
 #   disables). On expiry the leg's process tree is SIGTERMed then SIGKILLed
 #   and the leg reports FAIL (timed out) — a hung leg cannot hang the run.
 #   Legs should still bound their own waits where cheap; the harness bound
@@ -59,17 +59,17 @@
 # curl, java — all on PATH.
 #
 # Env overrides:
-#   KUBEVIEW_PROBE_DIR             probe leg directory (scripts/probes)
-#   KUBEVIEW_CHECK_CONTEXT         kubeconfig context (docker-desktop)
-#   KUBEVIEW_CHECK_JAR             explicit jar path (newest
+#   CLUSTERPILOT_PROBE_DIR             probe leg directory (scripts/probes)
+#   CLUSTERPILOT_CHECK_CONTEXT         kubeconfig context (docker-desktop)
+#   CLUSTERPILOT_CHECK_JAR             explicit jar path (newest
 #                                  server/build/libs/*.jar, else gradlew bootJar)
-#   KUBEVIEW_CHECK_HEALTH_TIMEOUT  seconds to wait for health 200 (60)
-#   KUBEVIEW_CHECK_EXIT_TIMEOUT    seconds to wait for exit after SIGTERM (30)
-#   KUBEVIEW_CHECK_CONTEXT_TIMEOUT seconds for the kubectl /readyz probe (5)
-#   KUBEVIEW_CHECK_LEG_TIMEOUT     seconds a leg may run before its process
+#   CLUSTERPILOT_CHECK_HEALTH_TIMEOUT  seconds to wait for health 200 (60)
+#   CLUSTERPILOT_CHECK_EXIT_TIMEOUT    seconds to wait for exit after SIGTERM (30)
+#   CLUSTERPILOT_CHECK_CONTEXT_TIMEOUT seconds for the kubectl /readyz probe (5)
+#   CLUSTERPILOT_CHECK_LEG_TIMEOUT     seconds a leg may run before its process
 #                                  tree is killed and it reports FAIL (300;
 #                                  0 disables the bound)
-#   KUBEVIEW_CHECK_KEEP            keep the temp work dir + leg logs (false)
+#   CLUSTERPILOT_CHECK_KEEP            keep the temp work dir + leg logs (false)
 
 set -uo pipefail
 
@@ -77,16 +77,16 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=lib/harness-lib.sh
 . "$ROOT_DIR/scripts/lib/harness-lib.sh"
 
-PROBE_DIR="${KUBEVIEW_PROBE_DIR:-$ROOT_DIR/scripts/probes}"
-CONTEXT="${KUBEVIEW_CHECK_CONTEXT:-docker-desktop}"
-HEALTH_TIMEOUT="${KUBEVIEW_CHECK_HEALTH_TIMEOUT:-60}"
-EXIT_TIMEOUT="${KUBEVIEW_CHECK_EXIT_TIMEOUT:-30}"
-CONTEXT_TIMEOUT="${KUBEVIEW_CHECK_CONTEXT_TIMEOUT:-5}"
-LEG_TIMEOUT="${KUBEVIEW_CHECK_LEG_TIMEOUT:-300}"
+PROBE_DIR="${CLUSTERPILOT_PROBE_DIR:-$ROOT_DIR/scripts/probes}"
+CONTEXT="${CLUSTERPILOT_CHECK_CONTEXT:-docker-desktop}"
+HEALTH_TIMEOUT="${CLUSTERPILOT_CHECK_HEALTH_TIMEOUT:-60}"
+EXIT_TIMEOUT="${CLUSTERPILOT_CHECK_EXIT_TIMEOUT:-30}"
+CONTEXT_TIMEOUT="${CLUSTERPILOT_CHECK_CONTEXT_TIMEOUT:-5}"
+LEG_TIMEOUT="${CLUSTERPILOT_CHECK_LEG_TIMEOUT:-300}"
 case "$LEG_TIMEOUT" in
   ''|*[!0-9]*) LEG_TIMEOUT=300 ;;
 esac
-KEEP_WORK="${KUBEVIEW_CHECK_KEEP:-false}"
+KEEP_WORK="${CLUSTERPILOT_CHECK_KEEP:-false}"
 
 log()  { echo "real-cluster-check: $*"; }
 fail() { echo "real-cluster-check: FAIL — $*" >&2; exit 1; }
@@ -100,8 +100,8 @@ for arg in "$@"; do
   esac
 done
 
-if [[ -n "${KUBEVIEW_CHECK_JAR:-}" && ! -f "$KUBEVIEW_CHECK_JAR" ]]; then
-  echo "real-cluster-check: KUBEVIEW_CHECK_JAR not found: $KUBEVIEW_CHECK_JAR" >&2
+if [[ -n "${CLUSTERPILOT_CHECK_JAR:-}" && ! -f "$CLUSTERPILOT_CHECK_JAR" ]]; then
+  echo "real-cluster-check: CLUSTERPILOT_CHECK_JAR not found: $CLUSTERPILOT_CHECK_JAR" >&2
   usage
 fi
 
@@ -112,7 +112,7 @@ if $WITH_FIXTURE && [[ ! -f "$FIXTURE_FILE" ]]; then
   usage
 fi
 
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/kubeview-real-cluster.XXXXXX")"
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/clusterpilot-real-cluster.XXXXXX")"
 LEG_LOG_DIR="$WORK/legs"
 JAR_LOG="$WORK/server.log"
 mkdir -p "$LEG_LOG_DIR"
@@ -183,7 +183,7 @@ PASSES=0; SKIPS=0; FAILURES=0
 
 print_header() {
   echo
-  echo "== KubeView real-cluster check (context: $CONTEXT, origin: $ORIGIN) =="
+  echo "== ClusterPilot real-cluster check (context: $CONTEXT, origin: $ORIGIN) =="
   printf '%-36s %-5s %s\n' "leg" "status" "detail"
   printf '%-36s %-5s %s\n' "------------------------------------" "-----" "------------------------------"
 }
@@ -220,7 +220,7 @@ _leg_kill_tree() {
   kill -"$sig" "$pid" 2>/dev/null || true
 }
 
-# Runs one leg under KUBEVIEW_CHECK_LEG_TIMEOUT (ConOps §6 "generous per-leg
+# Runs one leg under CLUSTERPILOT_CHECK_LEG_TIMEOUT (ConOps §6 "generous per-leg
 # timeouts"): the leg is launched async and watched; on expiry its process
 # tree is TERMed then KILLed and the leg reports FAIL. A timeout of 0
 # disables the bound and the leg runs to completion inline.
@@ -229,7 +229,7 @@ run_leg() {
   name="$(basename "$leg")"
   llog="$LEG_LOG_DIR/$name.log"
   if [[ "$LEG_TIMEOUT" -gt 0 ]]; then
-    KUBEVIEW_PROBE_ORIGIN="$ORIGIN" KUBEVIEW_CHECK_CONTEXT="$CONTEXT" \
+    CLUSTERPILOT_PROBE_ORIGIN="$ORIGIN" CLUSTERPILOT_CHECK_CONTEXT="$CONTEXT" \
       "$leg" >"$llog" 2>&1 &
     leg_pid=$!
     ACTIVE_LEG_PID=$leg_pid
@@ -251,7 +251,7 @@ run_leg() {
     rc=$?
     ACTIVE_LEG_PID=""
   else
-    KUBEVIEW_PROBE_ORIGIN="$ORIGIN" KUBEVIEW_CHECK_CONTEXT="$CONTEXT" \
+    CLUSTERPILOT_PROBE_ORIGIN="$ORIGIN" CLUSTERPILOT_CHECK_CONTEXT="$CONTEXT" \
       "$leg" >"$llog" 2>&1
     rc=$?
   fi
@@ -290,10 +290,10 @@ log "preflight: context '$CONTEXT' answers /readyz"
 # --- jar lifecycle -----------------------------------------------------------------
 PORT="$(harness_resolve_port)" || fail "could not resolve a free loopback port"
 ORIGIN="http://127.0.0.1:$PORT"
-export KUBEVIEW_PROBE_ORIGIN="$ORIGIN" KUBEVIEW_CHECK_CONTEXT="$CONTEXT"
-log "probe origin: $ORIGIN (KUBEVIEW_PROBE_ORIGIN)"
+export CLUSTERPILOT_PROBE_ORIGIN="$ORIGIN" CLUSTERPILOT_CHECK_CONTEXT="$CONTEXT"
+log "probe origin: $ORIGIN (CLUSTERPILOT_PROBE_ORIGIN)"
 
-JAR="$(harness_find_jar)" || fail "could not locate or build the kubeview jar"
+JAR="$(harness_find_jar)" || fail "could not locate or build the clusterpilot jar"
 log "jar: $JAR"
 
 harness_launch_jar "$JAR" "$PORT" "$JAR_LOG"

@@ -3,7 +3,7 @@
 # (REQ-603.1/.2).
 #
 # Hermetic: a stubbed kubectl records every invocation and simulates
-# kubeview-e2e namespace presence via a marker file, so apply/wait/delete/
+# clusterpilot-e2e namespace presence via a marker file, so apply/wait/delete/
 # get behavior is asserted without a cluster. The live-cluster gate (server
 # dry-run + a real --with-fixture apply/teardown, incl. SIGINT) is the
 # REQ-603 verification run, not this suite.
@@ -28,7 +28,7 @@ expect() {
   else bad "$1 — expected [$3], got [$2]"; fi
 }
 
-SCRATCH="$(mktemp -d "${TMPDIR:-/tmp}/kubeview-fixture-test.XXXXXX")"
+SCRATCH="$(mktemp -d "${TMPDIR:-/tmp}/clusterpilot-fixture-test.XXXXXX")"
 KUBECTL_LOG="$SCRATCH/kubectl.log"
 NS_PRESENT="$SCRATCH/ns-present"
 cleanup_test() { rm -rf "$SCRATCH"; }
@@ -55,7 +55,7 @@ case " $* " in
     exit "${KUBECTL_WAIT_RC:-0}" ;;
   *" delete "*)
     if [[ ! -f "$NS_PRESENT" ]]; then
-      echo 'Error from server (NotFound): namespaces "kubeview-e2e" not found' >&2
+      echo 'Error from server (NotFound): namespaces "clusterpilot-e2e" not found' >&2
       exit 1
     fi
     if [[ "${KUBECTL_DELETE_LEAVES_NS:-0}" != "1" ]]; then
@@ -69,10 +69,10 @@ case " $* " in
     fi
     if [[ -f "$NS_PRESENT" ]]; then
       echo 'NAME           STATUS   AGE'
-      echo 'kubeview-e2e   Active   30s'
+      echo 'clusterpilot-e2e   Active   30s'
       exit 0
     fi
-    echo 'Error from server (NotFound): namespaces "kubeview-e2e" not found' >&2
+    echo 'Error from server (NotFound): namespaces "clusterpilot-e2e" not found' >&2
     exit 1 ;;
 esac
 exit 0
@@ -80,11 +80,11 @@ EOF
 chmod +x "$STUBBIN/kubectl"
 
 # run_sourced <cmd...> -- sources fixture.sh in a fresh bash (stub kubectl on
-# PATH, KUBEVIEW_CHECK_CONTEXT set) then runs <cmd...>. Caller env vars such as
+# PATH, CLUSTERPILOT_CHECK_CONTEXT set) then runs <cmd...>. Caller env vars such as
 # KUBECTL_APPLY_RC pass through ambient env to the stub.
 run_sourced() {
   env PATH="$STUBBIN:$PATH" \
-      KUBEVIEW_CHECK_CONTEXT="${KUBEVIEW_CHECK_CONTEXT:-stub-context}" \
+      CLUSTERPILOT_CHECK_CONTEXT="${CLUSTERPILOT_CHECK_CONTEXT:-stub-context}" \
       bash -c '. "$1"; shift; "$@"' _ "$FIXTURE_SH" "$@"
 }
 
@@ -134,10 +134,10 @@ grep -v '^[[:space:]]*#' "$FIXTURE_SH" | \
 out="$(run_sourced fixture_apply 2>&1)"
 expect "fixture_apply rc" "$?" "0"
 grep -Eq -- "--context stub-context +apply +-f +.*/fixture\.yaml( |$)" "$KUBECTL_LOG" \
-  && ok "apply hits fixture.yaml beside fixture.sh on \$KUBEVIEW_CHECK_CONTEXT" \
+  && ok "apply hits fixture.yaml beside fixture.sh on \$CLUSTERPILOT_CHECK_CONTEXT" \
   || bad "apply invocation wrong: $(cat "$KUBECTL_LOG")"
-grep -Eq -- "(-n +kubeview-e2e|--namespace[ =]kubeview-e2e)" "$KUBECTL_LOG" \
-  && ok "wait is scoped to namespace kubeview-e2e" \
+grep -Eq -- "(-n +clusterpilot-e2e|--namespace[ =]clusterpilot-e2e)" "$KUBECTL_LOG" \
+  && ok "wait is scoped to namespace clusterpilot-e2e" \
   || bad "no namespaced wait invocation: $(cat "$KUBECTL_LOG")"
 grep -Eq -- "(wait|rollout).*timeout" "$KUBECTL_LOG" \
   && ok "ready wait is bounded (--timeout present)" \
@@ -167,8 +167,8 @@ KUBECTL_WAIT_RC=1 run_sourced fixture_apply >/dev/null 2>&1
 touch "$NS_PRESENT"; : > "$KUBECTL_LOG"
 out="$(run_sourced fixture_teardown 2>&1)"
 expect "teardown rc (ns present)" "$?" "0"
-grep -Eq -- "--context stub-context +delete +(ns|namespace) +kubeview-e2e" "$KUBECTL_LOG" \
-  && ok "teardown deletes namespace kubeview-e2e on the context" \
+grep -Eq -- "--context stub-context +delete +(ns|namespace) +clusterpilot-e2e" "$KUBECTL_LOG" \
+  && ok "teardown deletes namespace clusterpilot-e2e on the context" \
   || bad "delete invocation wrong: $(cat "$KUBECTL_LOG")"
 grep -Eq -- "delete.*--wait" "$KUBECTL_LOG" \
   && ok "delete uses --wait" || bad "delete missing --wait"
@@ -231,7 +231,7 @@ NO_KUBECTL_BIN="$SCRATCH/no-kubectl"; mkdir -p "$NO_KUBECTL_BIN"
 # dirname is the only external the module needs at source time; keep it so the
 # only missing tool is kubectl.
 ln -sf "$(command -v dirname)" "$NO_KUBECTL_BIN/dirname"
-out="$(env PATH="$NO_KUBECTL_BIN" KUBEVIEW_CHECK_CONTEXT=stub-context \
+out="$(env PATH="$NO_KUBECTL_BIN" CLUSTERPILOT_CHECK_CONTEXT=stub-context \
        "$(command -v bash)" -c '. "$1"; shift; "$@"' _ "$FIXTURE_SH" \
        fixture_teardown 2>&1)"
 [[ $? -ne 0 ]] \
@@ -243,14 +243,14 @@ echo "$out" | grep -q "fixture_teardown: FAIL" \
 
 # ==============================================================================
 # 5. manifest statics: 3 docs, kinds = Namespace/Deployment/Service only,
-#    every doc labeled kubeview.dev/e2e, deployment replicas 1, selector label
+#    every doc labeled clusterpilot.dev/e2e, deployment replicas 1, selector label
 # ==============================================================================
 report="$(awk '
   function flush() { if (kind != "") printf "%s %d %d\n", kind, labeled, hasapp }
   /^---[[:space:]]*$/ { flush(); kind=""; labeled=0; hasapp=0; next }
   /^kind:[[:space:]]*/ { kind=$2 }
-  /kubeview\.dev\/e2e:[[:space:]]*"?true"?/ { labeled=1 }
-  /app:[[:space:]]*kubeview-e2e-nginx/ { hasapp=1 }
+  /clusterpilot\.dev\/e2e:[[:space:]]*"?true"?/ { labeled=1 }
+  /app:[[:space:]]*clusterpilot-e2e-nginx/ { hasapp=1 }
   END { flush() }
 ' "$FIXTURE_YAML")"
 
@@ -258,11 +258,11 @@ expect "manifest document count" "$(echo "$report" | wc -l | tr -d ' ')" "3"
 kinds="$(echo "$report" | awk '{print $1}' | sort | tr '\n' ' ' | sed 's/ $//')"
 expect "manifest kinds (no extras)" "$kinds" "Deployment Namespace Service"
 unlabeled="$(echo "$report" | awk '$2==0 {c++} END{print c+0}')"
-expect "every manifest object carries kubeview.dev/e2e" "$unlabeled" "0"
+expect "every manifest object carries clusterpilot.dev/e2e" "$unlabeled" "0"
 depl_app="$(echo "$report" | awk '$1=="Deployment" {print $3}')"
 svc_app="$(echo "$report" | awk '$1=="Service" {print $3}')"
-expect "deployment pod-template selects app: kubeview-e2e-nginx" "$depl_app" "1"
-expect "service selects app: kubeview-e2e-nginx" "$svc_app" "1"
+expect "deployment pod-template selects app: clusterpilot-e2e-nginx" "$depl_app" "1"
+expect "service selects app: clusterpilot-e2e-nginx" "$svc_app" "1"
 grep -Eq '^[[:space:]]+replicas:[[:space:]]*1[[:space:]]*$' "$FIXTURE_YAML" \
   && ok "deployment is replicas: 1" \
   || bad "deployment replicas is not 1"

@@ -12,7 +12,7 @@ export function createApi(fetchImpl?: typeof fetch) {
         // Hosted mode: a 401 on any API call means the session is gone —
         // AuthGate listens for this event and redirects to SSO.
         if (res.status === 401)
-          globalThis.dispatchEvent?.(new Event("kubeview:unauthorized"));
+          globalThis.dispatchEvent?.(new Event("clusterpilot:unauthorized"));
         return res;
       }),
   });

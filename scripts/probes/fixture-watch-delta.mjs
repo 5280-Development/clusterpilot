@@ -5,9 +5,9 @@
 // fan-out — not just frame shape (watch-schema.mjs), but a delta caused by
 // a real mutation the leg performs itself:
 //
-//   1. snapshot the fixture pod set via kubectl (kubeview.dev/e2e objects
-//      in kubeview-e2e only)
-//   2. subscribe the `resources` channel for pods in kubeview-e2e
+//   1. snapshot the fixture pod set via kubectl (clusterpilot.dev/e2e objects
+//      in clusterpilot-e2e only)
+//   2. subscribe the `resources` channel for pods in clusterpilot-e2e
 //   3. on the `subscribed` ack, `kubectl scale` the fixture deployment
 //      up by one replica (1→2 on a fresh fixture)
 //   4. assert a `resource-delta` frame arrives with action `add` for a pod
@@ -19,7 +19,7 @@
 // the cell.
 //
 // The scale is the fixture run's own mutation: the leg only runs under
-// --with-fixture, the target is the fixture deployment in kubeview-e2e,
+// --with-fixture, the target is the fixture deployment in clusterpilot-e2e,
 // and fixture_teardown deletes the namespace afterward (no scale-down
 // bookkeeping needed).
 //
@@ -33,28 +33,28 @@
 // the REQ-602.5 verb scan, and this leg still adds no other WS verbs).
 //
 // Leg contract (see scripts/real-cluster-check.sh header):
-//   env  KUBEVIEW_PROBE_ORIGIN   base URL of the booted local-mode server
-//   env  KUBEVIEW_CHECK_CONTEXT  kubeconfig context under test
+//   env  CLUSTERPILOT_PROBE_ORIGIN   base URL of the booted local-mode server
+//   env  CLUSTERPILOT_CHECK_CONTEXT  kubeconfig context under test
 //   exit 0 PASS · 2 SKIP (cannot run on this host) · 1 FAIL — every FAIL
 //   cell dumps kubectl stderr and every raw frame received for triage.
 //
-// Self-bound: the wait is capped at KUBEVIEW_PROBE_WS_WAIT_MS (default
-// 60s), further clamped ~10s under KUBEVIEW_CHECK_LEG_TIMEOUT when that is
+// Self-bound: the wait is capped at CLUSTERPILOT_PROBE_WS_WAIT_MS (default
+// 60s), further clamped ~10s under CLUSTERPILOT_CHECK_LEG_TIMEOUT when that is
 // set — the harness bound is a backstop, this leg never relies on it.
 //
 // Standalone:
-//   KUBEVIEW_PROBE_ORIGIN=http://127.0.0.1:<port> \
-//   KUBEVIEW_CHECK_CONTEXT=docker-desktop ./scripts/probes/fixture-watch-delta.mjs
+//   CLUSTERPILOT_PROBE_ORIGIN=http://127.0.0.1:<port> \
+//   CLUSTERPILOT_CHECK_CONTEXT=docker-desktop ./scripts/probes/fixture-watch-delta.mjs
 //   (after contexts-connect.sh + fixture_apply on that origin/context)
 
 import { execFile, execFileSync } from "node:child_process";
 
-const ORIGIN = process.env.KUBEVIEW_PROBE_ORIGIN ?? "";
-const CONTEXT = process.env.KUBEVIEW_CHECK_CONTEXT ?? "docker-desktop";
-const NAMESPACE = "kubeview-e2e";
-const DEPLOYMENT = "kubeview-e2e-nginx";
+const ORIGIN = process.env.CLUSTERPILOT_PROBE_ORIGIN ?? "";
+const CONTEXT = process.env.CLUSTERPILOT_CHECK_CONTEXT ?? "docker-desktop";
+const NAMESPACE = "clusterpilot-e2e";
+const DEPLOYMENT = "clusterpilot-e2e-nginx";
 const POD_PREFIX = `${DEPLOYMENT}-`;
-const SELECTOR = "kubeview.dev/e2e=true";
+const SELECTOR = "clusterpilot.dev/e2e=true";
 const KIND = "pods";
 const CHANNEL = "resources";
 
@@ -64,7 +64,7 @@ const FLOOR_MS = 5_000; // never wait less than this even under a tight bound
 const KUBECTL_TIMEOUT_MS = 15_000;
 
 if (ORIGIN === "") {
-  console.error("fixture-watch-delta: KUBEVIEW_PROBE_ORIGIN unset — leg cannot run");
+  console.error("fixture-watch-delta: CLUSTERPILOT_PROBE_ORIGIN unset — leg cannot run");
   process.exit(2);
 }
 if (typeof WebSocket !== "function") {
@@ -72,8 +72,8 @@ if (typeof WebSocket !== "function") {
   process.exit(2);
 }
 
-let waitMs = Number(process.env.KUBEVIEW_PROBE_WS_WAIT_MS) || DEFAULT_WAIT_MS;
-const legTimeoutS = Number(process.env.KUBEVIEW_CHECK_LEG_TIMEOUT);
+let waitMs = Number(process.env.CLUSTERPILOT_PROBE_WS_WAIT_MS) || DEFAULT_WAIT_MS;
+const legTimeoutS = Number(process.env.CLUSTERPILOT_CHECK_LEG_TIMEOUT);
 if (Number.isFinite(legTimeoutS) && legTimeoutS > 0) {
   waitMs = Math.min(waitMs, Math.max(FLOOR_MS, legTimeoutS * 1000 - MARGIN_MS));
 }

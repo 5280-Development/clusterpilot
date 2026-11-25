@@ -11,7 +11,7 @@ describe("prefs store", () => {
 
     expect(usePrefs.getState().favorites).toContain("pods");
     const persisted = JSON.parse(
-      localStorage.getItem("kubeview:prefs") ?? "{}",
+      localStorage.getItem("clusterpilot:prefs") ?? "{}",
     ) as { state: { favorites: string[] } };
     expect(persisted.state.favorites).toContain("pods");
 
@@ -36,7 +36,7 @@ describe("prefs store", () => {
 
     expect(usePrefs.getState().collapsed).toContain("Network");
     const persisted = JSON.parse(
-      localStorage.getItem("kubeview:prefs") ?? "{}",
+      localStorage.getItem("clusterpilot:prefs") ?? "{}",
     ) as { state: { collapsed: string[] } };
     expect(persisted.state.collapsed).toContain("Network");
   });
