@@ -4,3 +4,20 @@ build/
 node_modules/
 *.log
 .DS_Store
+
+# Editors / IDEs
+.idea/
+*.iml
+.vscode/
+*.swp
+
+# Env / secrets — never commit credentials
+.env
+.env.*
+*.pem
+*.jks
+*.keystore
+
+# UI test artifacts (dist is tracked intentionally — embedded in the jar)
+ui/playwright-report/
+ui/test-results/
