@@ -17,7 +17,6 @@ import io.fabric8.kubernetes.client.KubernetesClient;
 import io.fabric8.kubernetes.client.LocalPortForward;
 import io.fabric8.kubernetes.client.server.mock.KubernetesMockServer;
 import java.io.IOException;
-import java.net.ConnectException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
@@ -179,9 +178,7 @@ class PortForwardServiceIT {
 
     assertThat(service.terminate("ctx", tunnel.id())).isTrue();
     assertThat(service.list("ctx")).isEmpty();
-    assertThatThrownBy(() -> new Socket("127.0.0.1", tunnel.localPort()))
-        .as("listener closed after terminate")
-        .isInstanceOf(ConnectException.class);
+    assertListenerClosed("listener closed after terminate", tunnel.localPort());
   }
 
   @Test
@@ -222,9 +219,7 @@ class PortForwardServiceIT {
         "tunnels torn down on disconnect",
         Duration.ofSeconds(10),
         () -> service.list("ctx").isEmpty());
-    assertThatThrownBy(() -> new Socket("127.0.0.1", tunnel.localPort()))
-        .as("listener closed on connection teardown")
-        .isInstanceOf(ConnectException.class);
+    assertListenerClosed("listener closed on connection teardown", tunnel.localPort());
   }
 
   // ---- forward-vs-teardown race (FIX-review-portforward-service) -----------
@@ -283,9 +278,26 @@ class PortForwardServiceIT {
     assertThat(service.list("ctx")).isEmpty();
     assertThat(echoes).hasSize(1);
     int port = echoes.get(0).getLocalPort();
-    assertThatThrownBy(() -> new Socket("127.0.0.1", port))
-        .as("the just-bound loopback listener was closed, not leaked")
-        .isInstanceOf(ConnectException.class);
+    assertListenerClosed("the just-bound loopback listener was closed, not leaked", port);
+  }
+
+  /**
+   * Closing a listener does not instantly refuse connections — a SYN already
+   * queued in the accept backlog can still complete {@code connect()}. Poll
+   * until the port refuses instead of asserting once.
+   */
+  private void assertListenerClosed(String description, int port) {
+    await(
+        description,
+        Duration.ofSeconds(10),
+        () -> {
+          try {
+            new Socket("127.0.0.1", port).close();
+            return false;
+          } catch (IOException e) {
+            return true;
+          }
+        });
   }
 
   /**
