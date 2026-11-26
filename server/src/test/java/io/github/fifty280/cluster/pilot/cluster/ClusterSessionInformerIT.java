@@ -164,6 +164,9 @@ class ClusterSessionInformerIT {
         .as("no re-list issued after the initial sync")
         .isEqualTo(listsAfterSync);
 
+    // The store empties before the DELETE delta reaches listeners — wait
+    // for the listener side, not just the cache side.
+    await("deltas observed ADD/UPDATE/DELETE", Duration.ofSeconds(10), () -> deltas.size() == 3);
     assertThat(deltas)
         .extracting(ResourceDelta::type)
         .containsExactly(
