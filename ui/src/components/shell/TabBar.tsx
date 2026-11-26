@@ -83,7 +83,12 @@ export function TabBar() {
               role="tab"
               aria-selected={activeId === t.id}
               aria-label={t.kind}
-              className="px-1"
+              className={cn("px-1", !t.pinned && "italic")}
+              title={
+                t.pinned
+                  ? t.kind
+                  : `${t.kind} — preview tab; opening another resource replaces it. Pin to keep.`
+              }
               onClick={() => activate(t.id, t.kind, t.namespace)}
             >
               {t.kind}

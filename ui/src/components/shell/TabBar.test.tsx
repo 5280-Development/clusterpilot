@@ -31,8 +31,9 @@ describe("TabBar", () => {
   });
 
   it("renders open tabs and navigates on click", async () => {
-    const { openTab } = useTabs.getState();
-    openTab({ kind: "pods" });
+    const { openTab, pinTab } = useTabs.getState();
+    const pods = openTab({ kind: "pods" });
+    pinTab(pods);
     openTab({ kind: "nodes" });
     renderBar();
 
@@ -72,24 +73,27 @@ describe("TabBar overflow", () => {
   });
 
   it("tab-list menu offers close-others and close-all-unpinned", async () => {
-    const { openTab } = useTabs.getState();
-    openTab({ kind: "pods" });
-    openTab({ kind: "nodes" });
-    openTab({ kind: "configmaps" });
-    useTabs.getState().pinTab("configmaps");
-    useTabs.getState().setActive("pods");
+    const { openTab, pinTab } = useTabs.getState();
+    pinTab(openTab({ kind: "pods" }));
+    pinTab(openTab({ kind: "configmaps" }));
+    openTab({ kind: "services" }); // the unpinned scratch tab
+    useTabs.getState().setActive("services");
     renderBar();
 
     await userEvent.click(screen.getByRole("button", { name: "tab list" }));
     await userEvent.click(await screen.findByText("Close others"));
     expect(useTabs.getState().tabs.map((t) => t.kind)).toEqual([
-      "configmaps",
       "pods",
+      "configmaps",
+      "services",
     ]);
 
     await userEvent.click(screen.getByRole("button", { name: "tab list" }));
     await userEvent.click(await screen.findByText("Close all unpinned"));
-    expect(useTabs.getState().tabs.map((t) => t.kind)).toEqual(["configmaps"]);
+    expect(useTabs.getState().tabs.map((t) => t.kind)).toEqual([
+      "pods",
+      "configmaps",
+    ]);
   });
 
   it("tabs persist to clusterpilot:tabs", () => {

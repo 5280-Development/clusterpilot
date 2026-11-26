@@ -30,9 +30,15 @@ export const useTabs = create<TabsState>()(
 
       openTab: ({ kind, namespace }) => {
         const id = tabId(kind, namespace);
-        if (!get().tabs.some((t) => t.id === id)) {
+        const { tabs } = get();
+        if (!tabs.some((t) => t.id === id)) {
+          const scratch = tabs.find((t) => !t.pinned);
           set((s) => ({
-            tabs: [...s.tabs, { id, kind, namespace, pinned: false }],
+            tabs: scratch
+              ? s.tabs.map((t) =>
+                  t.id === scratch.id ? { id, kind, namespace, pinned: false } : t,
+                )
+              : [...s.tabs, { id, kind, namespace, pinned: false }],
           }));
         }
         set({ activeId: id });
