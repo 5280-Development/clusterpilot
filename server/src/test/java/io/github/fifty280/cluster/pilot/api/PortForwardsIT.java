@@ -1,5 +1,6 @@
 package io.github.fifty280.cluster.pilot.api;
 
+import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.await;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.sourceOf;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.startMockServer;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -14,16 +15,19 @@ import io.github.fifty280.cluster.pilot.pf.PortForwardOpener;
 import io.github.fifty280.cluster.pilot.pf.PortForwardService;
 import io.github.fifty280.cluster.pilot.pf.ServiceTargetResolver;
 import io.github.fifty280.cluster.pilot.pf.dto.TunnelDescriptor;
+import io.fabric8.kubernetes.api.model.EndpointsBuilder;
 import io.fabric8.kubernetes.api.model.IntOrString;
+import io.fabric8.kubernetes.api.model.discovery.v1.EndpointSliceBuilder;
 import io.fabric8.kubernetes.client.KubernetesClient;
 import io.fabric8.kubernetes.client.LocalPortForward;
+import io.fabric8.kubernetes.client.dsl.NonDeletingOperation;
 import io.fabric8.kubernetes.client.server.mock.KubernetesMockServer;
 import java.io.IOException;
-import java.net.ConnectException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.time.Duration;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -213,16 +217,93 @@ class PortForwardsIT {
         .create();
   }
 
-  private static void assertListenerOpen(int localPort) throws IOException {
-    try (Socket socket = new Socket(InetAddress.getLoopbackAddress(), localPort)) {
-      assertThat(socket.isConnected()).isTrue();
+  /** Marks {@code pods} ready under {@code svc} on the EndpointSlice watch leg. */
+  private void putSlice(String ns, String slice, String svc, List<String> pods) {
+    EndpointSliceBuilder builder =
+        new EndpointSliceBuilder()
+            .withNewMetadata()
+            .withName(slice)
+            .withNamespace(ns)
+            .withLabels(Map.of("kubernetes.io/service-name", svc))
+            .endMetadata()
+            .withAddressType("IPv4");
+    int i = 0;
+    for (String pod : pods) {
+      builder
+          .addNewEndpoint()
+          .withAddresses("10.0.0." + (10 + i++))
+          .withNewConditions()
+          .withReady(true)
+          .endConditions()
+          .withNewTargetRef()
+          .withKind("Pod")
+          .withName(pod)
+          .withNamespace(ns)
+          .endTargetRef()
+          .endEndpoint();
     }
+    builder.addNewPort().withName("http").withPort(9090).endPort();
+    adminClient
+        .discovery()
+        .v1()
+        .endpointSlices()
+        .inNamespace(ns)
+        .resource(builder.build())
+        .createOr(NonDeletingOperation::patch);
+  }
+
+  /** Same on the Endpoints fallback leg — the mock's /apis picks which watch attaches. */
+  private void putEndpoints(String ns, String svc, List<String> pods) {
+    EndpointsBuilder builder =
+        new EndpointsBuilder()
+            .withNewMetadata()
+            .withName(svc)
+            .withNamespace(ns)
+            .endMetadata();
+    var subset = builder.addNewSubset();
+    int i = 0;
+    for (String pod : pods) {
+      subset
+          .addNewAddress()
+          .withIp("10.0.0." + (10 + i++))
+          .withNewTargetRef()
+          .withKind("Pod")
+          .withName(pod)
+          .withNamespace(ns)
+          .endTargetRef()
+          .endAddress();
+    }
+    subset.addNewPort().withPort(9090).endPort().endSubset();
+    adminClient.endpoints().inNamespace(ns).resource(builder.build())
+        .createOr(NonDeletingOperation::patch);
+  }
+
+  /**
+   * The forward binds its loopback listener on a worker thread and a closed
+   * listener keeps accepting queued SYNs briefly — both directions race a
+   * one-shot connect. Poll instead.
+   */
+  private static void assertListenerOpen(int localPort) {
+    await(
+        "listener on loopback:" + localPort + " accepts",
+        Duration.ofSeconds(10),
+        () -> canConnect(localPort));
   }
 
   private static void assertListenerClosed(int localPort) {
-    assertThatThrownBy(() -> new Socket(InetAddress.getLoopbackAddress(), localPort).close())
-        .as("listener on loopback:%d is closed", localPort)
-        .isInstanceOf(ConnectException.class);
+    await(
+        "listener on loopback:" + localPort + " is closed",
+        Duration.ofSeconds(10),
+        () -> !canConnect(localPort));
+  }
+
+  private static boolean canConnect(int localPort) {
+    try {
+      new Socket(InetAddress.getLoopbackAddress(), localPort).close();
+      return true;
+    } catch (IOException e) {
+      return false;
+    }
   }
 
   // ------------------------------------------------------------- REQ-101.3
@@ -276,6 +357,11 @@ class PortForwardsIT {
     Map<String, String> selector = Map.of("app", "web");
     createService("pf", "web-svc", selector, 80, new IntOrString("http"));
     createPod("pf", "web-0", selector); // container port http -> 9090
+    // The mock runs no endpoint controller — publish what a real cluster's
+    // would so the seeded retarget evaluation sees web-0 ready instead of
+    // recording "no-ready-pods" whenever its async run wins the race.
+    putSlice("pf", "web-svc-abc", "web-svc", List.of("web-0"));
+    putEndpoints("pf", "web-svc", List.of("web-0"));
 
     // The documented contract: the descriptor's remotePort is the resolved
     // containerPort (kubectl port-forward svc/… semantics), not the
