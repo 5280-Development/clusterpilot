@@ -1,5 +1,6 @@
 package io.github.fifty280.cluster.pilot.pf;
 
+import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.await;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -217,7 +218,10 @@ class PortForwardServiceIT {
 
     connections.disconnect("ctx"); // publishes DISCONNECTED -> teardown
 
-    assertThat(service.list("ctx")).isEmpty();
+    await(
+        "tunnels torn down on disconnect",
+        Duration.ofSeconds(10),
+        () -> service.list("ctx").isEmpty());
     assertThatThrownBy(() -> new Socket("127.0.0.1", tunnel.localPort()))
         .as("listener closed on connection teardown")
         .isInstanceOf(ConnectException.class);
