@@ -1,0 +1,20 @@
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: npm
+    directory: /ui
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    # Regenerating ui/dist is required for jar changes — dependabot PRs
+    # still need `npm run build` + dist commit before merge.
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

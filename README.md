@@ -1,5 +1,7 @@
 # ClusterPilot
 
+[![ci](https://github.com/paul-tinius/clusterpilot/actions/workflows/ci.yml/badge.svg)](https://github.com/paul-tinius/clusterpilot/actions/workflows/ci.yml)
+
 A Kubernetes client application: a Spring Boot server exposing a fully
 OpenAPI-documented cluster API plus a React/Vite single-page UI embedded
 in the same jar. Runs as a **local** desktop-style app (loopback, your
