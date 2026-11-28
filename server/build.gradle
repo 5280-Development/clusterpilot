@@ -55,16 +55,28 @@ dependencies {
 
 def uiDir = rootProject.file('ui')
 def uiDist = new File(uiDir, 'dist')
+// Captured once for onlyIf closures — ext-property resolution inside a
+// serialized onlyIf breaks under the configuration cache.
+final boolean uiEnabled = !skipUi
 
 tasks.register('uiNpmCi', Exec) {
-    onlyIf { !skipUi }
+    onlyIf { uiEnabled }
     workingDir uiDir
+    inputs.files(new File(uiDir, 'package.json'), new File(uiDir, 'package-lock.json'))
+        .withPropertyName('npmManifests')
+    outputs.dir new File(uiDir, 'node_modules')
     commandLine 'npm', 'ci', '--no-audit', '--no-fund'
 }
 
 tasks.register('uiNpmBuild', Exec) {
-    onlyIf { !skipUi }
+    onlyIf { uiEnabled }
     workingDir uiDir
+    inputs.dir new File(uiDir, 'src')
+    inputs.files(['package.json', 'index.html', 'vite.config.ts',
+        'tsconfig.json', 'eslint.config.js', 'openapi.json']
+        .collect { new File(uiDir, it) })
+        .withPropertyName('buildInputs')
+    outputs.dir uiDist
     commandLine 'npm', 'run', 'build'
     dependsOn 'uiNpmCi'
 }
@@ -72,7 +84,7 @@ tasks.register('uiNpmBuild', Exec) {
 tasks.register('uiNpmTest', Exec) {
     description = 'Runs the UI vitest suite (npm run test).'
     group = 'verification'
-    onlyIf { !skipUi }
+    onlyIf { uiEnabled }
     workingDir uiDir
     commandLine 'npm', 'run', 'test'
 }
@@ -128,6 +140,13 @@ tasks.register('integrationTest', Test) {
     }
     testClassesDirs = sourceSets.test.output.classesDirs
     classpath = sourceSets.test.runtimeClasspath
+    // Serial, deliberately: the 2s connect probe doubles as the failure-
+    // detector in reconnect/lifecycle tests, so fork-level parallelism's
+    // mock-server starvation can't be papered over without decoupling the
+    // two probe paths. Build/config caching already covers the no-change
+    // dev loop; revisit with a separate connect-probe timeout if IT wall
+    // clock becomes the bottleneck.
+    maxParallelForks = 1
     shouldRunAfter tasks.test
     testLogging {
         events 'passed', 'skipped', 'failed'
