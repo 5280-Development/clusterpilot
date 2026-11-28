@@ -18,7 +18,7 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 ext {
-    fabric8Version = '7.9.0'
+    fabric8Version = '8.0.0'
     // -Pskip.ui=true is the default: skip the npm cycle; a committed
     // ../ui/dist (Vite layout) is still copied into the jar (see processResources).
     skipUi = (findProperty('clusterpilot.skip.ui') ?: 'true').toBoolean()
