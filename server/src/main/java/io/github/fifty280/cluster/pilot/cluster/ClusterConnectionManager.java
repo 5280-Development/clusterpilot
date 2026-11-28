@@ -72,6 +72,9 @@ import org.springframework.stereotype.Component;
 public class ClusterConnectionManager implements DisposableBean {
 
   private static final Logger log = LoggerFactory.getLogger(ClusterConnectionManager.class);
+  /** Bounded retries of the connect-path probe — see {@link #probeInitial}. */
+  private static final int CONNECT_PROBE_ATTEMPTS = 3;
+  private static final Duration CONNECT_PROBE_DELAY = Duration.ofMillis(250);
 
   /** Map key: the principal that owns the connection plus the context name. */
   private record ConnectionKey(String owner, String context) {}
@@ -230,7 +233,7 @@ public class ClusterConnectionManager implements DisposableBean {
       ManagedConnection conn =
           new ManagedConnection(key, protection, kubeconfig, session);
 
-      if (!session.probe()) {
+      if (!probeInitial(session)) {
         session.close();
         throw new ClusterUnreachableException(context);
       }
@@ -310,6 +313,31 @@ public class ClusterConnectionManager implements DisposableBean {
       transition(conn, Status.RECONNECTING, "retrying with backoff");
       scheduleReconnect(conn, reconnectInitialDelay);
     }
+  }
+
+  /**
+   * Bounded retry of the connectivity probe on the connect path — a
+   * momentarily starved API (busy control plane, slow CI runner) should not
+   * hard-fail a deliberate connect. Refused endpoints fail each probe in
+   * milliseconds, so dead clusters still fail fast; only stalls wait out
+   * the retries. The periodic health check keeps the single-shot probe —
+   * it is the failure detector and must stay fast.
+   */
+  private boolean probeInitial(ClusterSession session) {
+    for (int attempt = 0; attempt < CONNECT_PROBE_ATTEMPTS; attempt++) {
+      if (session.probe()) {
+        return true;
+      }
+      if (attempt + 1 < CONNECT_PROBE_ATTEMPTS) {
+        try {
+          Thread.sleep(CONNECT_PROBE_DELAY.toMillis());
+        } catch (InterruptedException e) {
+          Thread.currentThread().interrupt();
+          return false;
+        }
+      }
+    }
+    return false;
   }
 
   private void scheduleReconnect(ManagedConnection conn, Duration delay) {
