@@ -21,3 +21,4 @@ node_modules/
 # UI test artifacts (dist is tracked intentionally — embedded in the jar)
 ui/playwright-report/
 ui/test-results/
+.worktrees/
