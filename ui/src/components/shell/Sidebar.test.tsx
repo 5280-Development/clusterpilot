@@ -111,6 +111,12 @@ describe("Sidebar", () => {
     expect(headers[headers.length - 1]).toBe("Tools");
   });
 
+  it("the Tools branch contains a Board entry", async () => {
+    renderSidebar();
+    await screen.findByText("Pod");
+    expect(screen.getByRole("button", { name: /^board$/i })).toBeInTheDocument();
+  });
+
   it("collapsing the Tools branch hides its items", async () => {
     renderSidebar();
     await screen.findByText("Pod");

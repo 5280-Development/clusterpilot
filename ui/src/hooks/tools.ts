@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { api } from "@/api/client";
 
 async function unwrap<T>(data: T | undefined, error: unknown): Promise<T> {
@@ -80,6 +80,24 @@ export const useHealth = (ctx: string | null, ns?: string) =>
           params: { path: { context: ctx! }, query: { namespace: ns } },
         }).then((r) => [r.data, r.error] as const)),
       ),
+  });
+
+/**
+ * Health fan-out for the board page — one query per connected context,
+ * sharing the same queryKey as {@link useHealth} so the cache is reused.
+ */
+export const useHealthBoard = (contexts: string[]) =>
+  useQueries({
+    queries: contexts.map((ctx) => ({
+      queryKey: ["health", ctx, undefined],
+      refetchInterval: 30_000,
+      queryFn: async () =>
+        unwrap(
+          ...(await api.GET("/api/clusters/{context}/health", {
+            params: { path: { context: ctx } },
+          }).then((r) => [r.data, r.error] as const)),
+        ),
+    })),
   });
 
 /** Aggregated per-namespace counts/health for the given namespace names. */

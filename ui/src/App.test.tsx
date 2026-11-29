@@ -61,4 +61,9 @@ describe("tab-driven routing", () => {
     await screen.findByText("web-1");
     expect(useTabs.getState().tabs[0]?.namespace).toBe("kube-system");
   });
+
+  it("deep link /board renders the health board", async () => {
+    renderAt("/board");
+    expect(await screen.findByText("Health board")).toBeInTheDocument();
+  });
 });
