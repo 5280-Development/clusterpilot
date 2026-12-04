@@ -5,6 +5,7 @@ import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.source
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.startMockServer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.shutdownQuietly;
+import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.timeout;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -240,7 +241,7 @@ class AttachChannelIT {
 
   /** Next {@code attach} frame carrying a byte payload (notices skipped). */
   private JsonNode nextAttachData() {
-    long deadline = System.nanoTime() + TIMEOUT.toNanos();
+    long deadline = System.nanoTime() + timeout(TIMEOUT).toNanos();
     while (System.nanoTime() < deadline) {
       JsonNode frame = ws.pollFrame(Duration.ofMillis(200));
       if (frame != null

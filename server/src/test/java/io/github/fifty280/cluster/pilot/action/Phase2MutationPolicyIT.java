@@ -4,6 +4,7 @@ import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.kubeco
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.startMockServer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.shutdownQuietly;
+import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.timeout;
 
 import io.github.fifty280.cluster.pilot.cluster.ClusterConnectionManager;
 import io.github.fifty280.cluster.pilot.cluster.ConnectionOwnerResolver;
@@ -528,7 +529,7 @@ class Phase2MutationPolicyIT {
         .isEqualTo(HttpStatus.ACCEPTED);
 
     // The stub completes immediately; wait a beat for the executor to run it.
-    long deadline = System.nanoTime() + java.time.Duration.ofSeconds(10).toNanos();
+    long deadline = System.nanoTime() + timeout(java.time.Duration.ofSeconds(10)).toNanos();
     while (!Files.exists(stubDir.resolve("helm-ran-install")) && System.nanoTime() < deadline) {
       Thread.sleep(25);
     }

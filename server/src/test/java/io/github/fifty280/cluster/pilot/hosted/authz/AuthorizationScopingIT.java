@@ -3,6 +3,7 @@ package io.github.fifty280.cluster.pilot.hosted.authz;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.kubeconfigYaml;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.shutdownQuietly;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.startMockServer;
+import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.timeout;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import tools.jackson.databind.JsonNode;
@@ -368,7 +369,7 @@ class AuthorizationScopingIT {
 
   /** Next {@code resource-delta} frame carrying {@code name} in its payload. */
   private static JsonNode nextDeltaNamed(WsTestClient client, String name) {
-    long deadline = System.nanoTime() + Duration.ofSeconds(10).toNanos();
+    long deadline = System.nanoTime() + timeout(Duration.ofSeconds(10)).toNanos();
     while (System.nanoTime() < deadline) {
       JsonNode frame = client.pollFrame(Duration.ofMillis(250));
       if (frame != null

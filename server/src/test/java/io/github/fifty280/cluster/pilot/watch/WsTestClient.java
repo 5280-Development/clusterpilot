@@ -1,5 +1,7 @@
 package io.github.fifty280.cluster.pilot.watch;
 
+import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.timeout;
+
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -79,7 +81,7 @@ public final class WsTestClient {
   }
 
   public JsonNode nextFrame(String description) {
-    JsonNode frame = pollFrame(Duration.ofSeconds(10));
+    JsonNode frame = pollFrame(timeout(Duration.ofSeconds(10)));
     if (frame == null) {
       throw new AssertionError("timed out waiting for frame: " + description);
     }
@@ -88,7 +90,7 @@ public final class WsTestClient {
 
   /** Poll until a frame of the given type arrives (skipping others). */
   public JsonNode nextFrameOfType(String type) {
-    long deadline = System.nanoTime() + Duration.ofSeconds(10).toNanos();
+    long deadline = System.nanoTime() + timeout(Duration.ofSeconds(10)).toNanos();
     while (System.nanoTime() < deadline) {
       JsonNode frame = pollFrame(Duration.ofMillis(200));
       if (frame != null && type.equals(frame.path("type").asText())) {

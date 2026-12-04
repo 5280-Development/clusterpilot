@@ -3,6 +3,7 @@ package io.github.fifty280.cluster.pilot.pf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.fail;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.shutdownQuietly;
+import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.timeout;
 
 import io.github.fifty280.cluster.pilot.cluster.ClusterConnectionManager;
 import io.github.fifty280.cluster.pilot.cluster.ClusterSession;
@@ -275,7 +276,7 @@ class TunnelRetargetIT {
   /** Polls {@link PortForwardService#list} until a tunnel satisfies {@code condition}. */
   private TunnelDescriptor awaitTunnel(Predicate<TunnelDescriptor> condition, String what)
       throws InterruptedException {
-    long deadline = System.nanoTime() + TIMEOUT.toNanos();
+    long deadline = System.nanoTime() + timeout(TIMEOUT).toNanos();
     List<TunnelDescriptor> last = List.of();
     while (System.nanoTime() < deadline) {
       last = service.list("ctx");
@@ -291,7 +292,7 @@ class TunnelRetargetIT {
   }
 
   private void awaitEcho(String pod, String what) throws InterruptedException {
-    long deadline = System.nanoTime() + TIMEOUT.toNanos();
+    long deadline = System.nanoTime() + timeout(TIMEOUT).toNanos();
     while (System.nanoTime() < deadline) {
       EchoForward forward = echoesByPod.get(pod);
       if (forward != null && forward.isAlive()) {
