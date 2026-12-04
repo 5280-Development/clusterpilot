@@ -111,64 +111,22 @@ describe("Sidebar", () => {
     expect(headers[headers.length - 1]).toBe("Tools");
   });
 
-  it("shows expand chevrons only on resource leaves that have children", async () => {
-    const DEPLOY_TABLE = {
-      kind: "deployments",
-      columns: [],
-      rows: [
-        { name: "web-1", namespace: "default", uid: "d1", ownerUids: [] },
-        { name: "web-2", namespace: "default", uid: "d2", ownerUids: [] },
-      ],
-    };
-    const RS_TABLE = {
-      kind: "replicasets",
-      columns: [],
-      rows: [
-        { name: "web-1-abc", namespace: "default", uid: "r1", ownerUids: ["d1"] },
-      ],
-    };
-    const EMPTY = { columns: [], rows: [] };
-    vi.stubGlobal(
-      "fetch",
-      vi.fn((input: RequestInfo | URL) => {
-        const url = input instanceof Request ? input.url : String(input);
-        const body = url.includes("/kinds/deployments/table")
-          ? DEPLOY_TABLE
-          : url.includes("/kinds/replicasets/table")
-            ? RS_TABLE
-            : url.includes("/kinds/")
-              ? EMPTY
-              : KINDS;
-        return Promise.resolve(
-          new Response(JSON.stringify(body), { status: 200 }),
-        );
-      }),
-    );
+  it("kind rows are leaves — no expand chevrons, no per-kind table fetch", async () => {
     renderSidebar();
-
-    await userEvent.click(
-      await screen.findByRole("button", { name: "expand deployments" }),
-    );
-
-    // web-1 owns replicaset web-1-abc → expandable; web-2 owns nothing → leaf.
+    await screen.findByText("Pod");
     expect(
-      await screen.findByRole("button", { name: "expand web-1" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "expand web-2" }),
+      screen.queryByRole("button", { name: /^expand / }),
     ).not.toBeInTheDocument();
-
-    // The replicaset leaf owns no pods → no chevron either.
-    await userEvent.click(
-      screen.getByRole("button", { name: "expand web-1" }),
-    );
-    expect(await screen.findByText("web-1-abc")).toBeInTheDocument();
+    // Resources live only in the right-hand panels — the tree never hits
+    // the per-kind table endpoint.
     expect(
-      screen.queryByRole("button", { name: /expand web-1-abc/ }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /collapse web-1-abc/ }),
-    ).not.toBeInTheDocument();
+      vi
+        .mocked(fetch)
+        .mock.calls.every((c) => {
+          const url = c[0] instanceof Request ? c[0].url : String(c[0]);
+          return !url.includes("/table");
+        }),
+    ).toBe(true);
   });
 
   it("the Tools branch contains a Board entry", async () => {
@@ -222,52 +180,6 @@ describe("Sidebar", () => {
   });
 });
 
-describe("kind tree expansion", () => {
-  it("expanding a kind lists its resources; clicking one opens detail", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn((input: RequestInfo | URL) => {
-        const url = input instanceof Request ? input.url : String(input);
-        if (url.includes("/kinds/pods/table"))
-          return Promise.resolve(
-            new Response(
-              JSON.stringify({
-                columns: [],
-                rows: [
-                  { name: "web-1", namespace: "default", uid: "u1" },
-                  { name: "web-2", namespace: "apps", uid: "u2" },
-                ],
-              }),
-              { status: 200 },
-            ),
-          );
-        return Promise.resolve(
-          new Response(JSON.stringify(KINDS), { status: 200 }),
-        );
-      }),
-    );
-    const qc = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
-    render(
-      <QueryClientProvider client={qc}>
-        <MemoryRouter>
-          <Sidebar />
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
-
-    await userEvent.click(
-      await screen.findByRole("button", { name: "expand pods" }),
-    );
-    expect(await screen.findByText("web-1")).toBeInTheDocument();
-    expect(screen.getByText("web-2")).toBeInTheDocument();
-
-    await userEvent.click(screen.getByText("web-1"));
-    expect(useTabs.getState().tabs[0]?.kind).toBe("pods");
-  });
-});
-
 describe("namespaces leaf", () => {
   beforeEach(() => {
     localStorage.clear();
@@ -318,7 +230,7 @@ describe("namespaces leaf", () => {
   });
 });
 
-describe("resource leaf expansion", () => {
+describe("collapse all", () => {
   beforeEach(() => {
     localStorage.clear();
     useShell.setState({ context: "minikube", namespace: null, globalFilter: "" });
@@ -330,157 +242,24 @@ describe("resource leaf expansion", () => {
       sidebarWidth: 224,
       sidebarCollapsed: false,
     });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() =>
+        Promise.resolve(new Response(JSON.stringify(KINDS), { status: 200 })),
+      ),
+    );
   });
 
   afterEach(() => vi.unstubAllGlobals());
 
-  it("an expandable leaf fetches owned children; nested leaves cascade", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn((input: RequestInfo | URL) => {
-        const url = input instanceof Request ? input.url : String(input);
-        const table = (rows: unknown[]) =>
-          Promise.resolve(
-            new Response(JSON.stringify({ columns: [], rows }), {
-              status: 200,
-            }),
-          );
-        if (url.includes("/kinds/deployments/table"))
-          return table([
-            { name: "web", namespace: "default", uid: "d1", ownerUids: [] },
-          ]);
-        if (url.includes("/kinds/replicasets/table"))
-          return table([
-            {
-              name: "web-abc",
-              namespace: "default",
-              uid: "r1",
-              ownerUids: ["d1"],
-            },
-          ]);
-        if (url.includes("/kinds/pods/table"))
-          return table([
-            {
-              name: "web-abc-1",
-              namespace: "default",
-              uid: "p1",
-              ownerUids: ["r1"],
-            },
-          ]);
-        return Promise.resolve(
-          new Response(JSON.stringify(KINDS), { status: 200 }),
-        );
-      }),
-    );
-    const qc = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
-    render(
-      <QueryClientProvider client={qc}>
-        <MemoryRouter>
-          <Sidebar />
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
-
-    await userEvent.click(
-      await screen.findByRole("button", { name: "expand deployments" }),
-    );
-    await userEvent.click(
-      await screen.findByRole("button", { name: "expand web" }),
-    );
-    expect(await screen.findByText("web-abc")).toBeInTheDocument();
-
-    await userEvent.click(
-      await screen.findByRole("button", { name: "expand web-abc" }),
-    );
-    expect(await screen.findByText("web-abc-1")).toBeInTheDocument();
-
-    await userEvent.click(screen.getByText("web-abc-1"));
-    expect(useTabs.getState().tabs[0]?.kind).toBe("pods");
-  });
-
-  it("pods leaves render without an expand chevron", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn((input: RequestInfo | URL) => {
-        const url = input instanceof Request ? input.url : String(input);
-        if (url.includes("/kinds/pods/table"))
-          return Promise.resolve(
-            new Response(
-              JSON.stringify({
-                columns: [],
-                rows: [{ name: "web-1", namespace: "default", uid: "p1" }],
-              }),
-              { status: 200 },
-            ),
-          );
-        return Promise.resolve(
-          new Response(JSON.stringify(KINDS), { status: 200 }),
-        );
-      }),
-    );
-    const qc = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
-    render(
-      <QueryClientProvider client={qc}>
-        <MemoryRouter>
-          <Sidebar />
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
-
-    await userEvent.click(
-      await screen.findByRole("button", { name: "expand pods" }),
-    );
-    expect(await screen.findByText("web-1")).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "expand web-1" }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("collapse-all folds every branch and clears expanded leaves", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn((input: RequestInfo | URL) => {
-        const url = input instanceof Request ? input.url : String(input);
-        if (url.includes("/kinds/pods/table"))
-          return Promise.resolve(
-            new Response(
-              JSON.stringify({
-                columns: [],
-                rows: [{ name: "web-1", namespace: "default", uid: "p1" }],
-              }),
-              { status: 200 },
-            ),
-          );
-        return Promise.resolve(
-          new Response(JSON.stringify(KINDS), { status: 200 }),
-        );
-      }),
-    );
-    const qc = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
-    render(
-      <QueryClientProvider client={qc}>
-        <MemoryRouter>
-          <Sidebar />
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
-
-    await userEvent.click(
-      await screen.findByRole("button", { name: "expand pods" }),
-    );
-    expect(await screen.findByText("web-1")).toBeInTheDocument();
+  it("folds every section", async () => {
+    renderSidebar();
+    await screen.findByText("Pod");
 
     await userEvent.click(
       screen.getByRole("button", { name: "collapse all" }),
     );
 
-    expect(screen.queryByText("web-1")).not.toBeInTheDocument();
     expect(screen.queryByText("Pod")).not.toBeInTheDocument();
     const { collapsed } = usePrefs.getState();
     expect(collapsed).toContain("Workloads");

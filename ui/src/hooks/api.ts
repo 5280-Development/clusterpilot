@@ -1,6 +1,5 @@
 import {
   useMutation,
-  useQueries,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
@@ -168,21 +167,6 @@ export function useKindTable(
   return useQuery({
     ...kindTableQuery(context ?? "", kind ?? "", namespace),
     enabled: !!context && !!kind,
-  });
-}
-
-/** Tables for `kinds` in one batch — same cache keys as useKindTable. */
-export function useKindTables(
-  context: string | null,
-  kinds: string[],
-  namespace: string | undefined,
-  enabled: boolean,
-) {
-  return useQueries({
-    queries: kinds.map((kind) => ({
-      ...kindTableQuery(context ?? "", kind, namespace),
-      enabled: enabled && !!context,
-    })),
   });
 }
 
