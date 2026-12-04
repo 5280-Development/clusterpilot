@@ -142,56 +142,46 @@ export function useKinds(context: string | null) {
   });
 }
 
-export function useKindTable(
-  context: string | null,
-  kind: string | undefined,
-  namespace?: string,
-) {
-  return useQuery({
+function kindTableQuery(context: string, kind: string, namespace?: string) {
+  return {
     queryKey: ["table", context, kind, namespace],
-    enabled: !!context && !!kind,
     queryFn: async () => {
       const { data, error } = await api.GET(
         "/api/clusters/{context}/kinds/{kind}/table",
         {
           params: {
-            path: { context: context!, kind: kind! },
+            path: { context, kind },
             query: namespace ? { namespace } : {},
           },
         },
       );
       return unwrap(data, error);
     },
+  };
+}
+
+export function useKindTable(
+  context: string | null,
+  kind: string | undefined,
+  namespace?: string,
+) {
+  return useQuery({
+    ...kindTableQuery(context ?? "", kind ?? "", namespace),
+    enabled: !!context && !!kind,
   });
 }
 
-/** Tables for `childKinds` filtered to rows owned by `ownerUid` — one query per kind. */
-export function useOwnedResources(
+/** Tables for `kinds` in one batch — same cache keys as useKindTable. */
+export function useKindTables(
   context: string | null,
-  childKinds: string[],
+  kinds: string[],
   namespace: string | undefined,
-  ownerUid: string | undefined,
   enabled: boolean,
 ) {
   return useQueries({
-    queries: childKinds.map((kind) => ({
-      queryKey: ["table", context, kind, namespace, ownerUid],
-      enabled: enabled && !!context && !!ownerUid,
-      queryFn: async () => {
-        const { data, error } = await api.GET(
-          "/api/clusters/{context}/kinds/{kind}/table",
-          {
-            params: {
-              path: { context: context!, kind },
-              query: {
-                ...(namespace ? { namespace } : {}),
-                owner: ownerUid!,
-              },
-            },
-          },
-        );
-        return unwrap(data, error);
-      },
+    queries: kinds.map((kind) => ({
+      ...kindTableQuery(context ?? "", kind, namespace),
+      enabled: enabled && !!context,
     })),
   });
 }

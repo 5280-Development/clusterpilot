@@ -10,7 +10,7 @@ import { TreeIcon } from "@/components/icons";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import {
-  KIND_CHILDREN,
+  descendantKinds,
   KIND_GROUPS,
   groupFor,
   type KindGroup,
@@ -18,7 +18,7 @@ import {
 import {
   useKinds,
   useKindTable,
-  useOwnedResources,
+  useKindTables,
   type TableModel,
 } from "@/hooks/api";
 import { useShell } from "@/stores/shell";
@@ -54,16 +54,16 @@ function SectionHeader({
 }
 
 type TableRow = NonNullable<TableModel["rows"]>[number];
+type ChildRows = { kind: string; row: TableRow }[];
 
 const MAX_TREE_DEPTH = 6;
 
-/** A resource leaf — expandable when its kind owns child kinds (deployments → replicasets → pods). */
+/** A resource leaf — expandable only when it actually owns children. */
 function ResourceNode({
   kind,
   row,
   depth,
-  context,
-  namespace,
+  childrenByOwner,
   expanded,
   onToggle,
   onOpenResource,
@@ -71,8 +71,7 @@ function ResourceNode({
   kind: string;
   row: TableRow;
   depth: number;
-  context: string | null;
-  namespace?: string;
+  childrenByOwner: ReadonlyMap<string, ChildRows>;
   expanded: ReadonlySet<string>;
   onToggle: (key: string) => void;
   onOpenResource: (
@@ -83,22 +82,9 @@ function ResourceNode({
 }) {
   const key = row.uid ?? `${row.namespace}/${row.name}`;
   const isOpen = expanded.has(key);
-  const childKinds = KIND_CHILDREN[kind] ?? [];
-  const expandable =
-    childKinds.length > 0 && !!row.uid && depth < MAX_TREE_DEPTH;
-  const queries = useOwnedResources(
-    context,
-    childKinds,
-    row.namespace ?? namespace,
-    row.uid,
-    isOpen && expandable,
-  );
-  const children = queries.flatMap((q, i) =>
-    (q.data?.rows ?? [])
-      .slice(0, MAX_TREE_CHILDREN)
-      .map((r) => ({ kind: childKinds[i]!, row: r })),
-  );
-  const loading = queries.some((q) => q.isLoading);
+  const childRows = (row.uid ? childrenByOwner.get(row.uid) : []) ?? [];
+  const children = childRows.slice(0, MAX_TREE_CHILDREN);
+  const expandable = childRows.length > 0 && depth < MAX_TREE_DEPTH;
 
   return (
     <div>
@@ -131,19 +117,13 @@ function ResourceNode({
       </div>
       {isOpen && expandable && (
         <div className="ml-6 border-l border-border">
-          {children.length === 0 && (
-            <p className="pl-3 pr-1 py-0.5 text-xs text-muted-foreground">
-              {loading ? "loading…" : "none"}
-            </p>
-          )}
           {children.map((c) => (
             <ResourceNode
               key={c.row.uid ?? `${c.row.namespace}/${c.row.name}`}
               kind={c.kind}
               row={c.row}
               depth={depth + 1}
-              context={context}
-              namespace={namespace}
+              childrenByOwner={childrenByOwner}
               expanded={expanded}
               onToggle={onToggle}
               onOpenResource={onOpenResource}
@@ -190,6 +170,30 @@ function KindRow({
     namespace,
   );
   const rows = (table?.rows ?? []).slice(0, MAX_TREE_CHILDREN);
+
+  // Prefetch every descendant kind's table once (shared "table" cache keys) so
+  // each leaf can show a chevron only when it really owns children.
+  const childKinds = useMemo(() => descendantKinds(kind), [kind]);
+  const descendantQueries = useKindTables(
+    context,
+    childKinds,
+    namespace,
+    isOpen,
+  );
+  const childrenByOwner = useMemo(() => {
+    const map = new Map<string, ChildRows>();
+    descendantQueries.forEach((q, i) => {
+      const childKind = childKinds[i] ?? "";
+      for (const r of q.data?.rows ?? []) {
+        for (const uid of r.ownerUids ?? []) {
+          const list = map.get(uid) ?? [];
+          list.push({ kind: childKind, row: r });
+          map.set(uid, list);
+        }
+      }
+    });
+    return map;
+  }, [descendantQueries, childKinds]);
 
   return (
     <div>
@@ -240,8 +244,7 @@ function KindRow({
               kind={kind}
               row={r}
               depth={0}
-              context={context}
-              namespace={namespace}
+              childrenByOwner={childrenByOwner}
               expanded={expanded}
               onToggle={onToggle}
               onOpenResource={onOpenResource}

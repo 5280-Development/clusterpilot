@@ -79,3 +79,19 @@ export const KIND_CHILDREN: Record<string, string[]> = {
   jobs: ["pods"],
   cronjobs: ["jobs"],
 };
+
+/** Transitive closure of KIND_CHILDREN — every descendant kind a tree can show. */
+export function descendantKinds(kind: string): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  const walk = (k: string) => {
+    for (const child of KIND_CHILDREN[k] ?? []) {
+      if (seen.has(child)) continue;
+      seen.add(child);
+      out.push(child);
+      walk(child);
+    }
+  };
+  walk(kind);
+  return out;
+}

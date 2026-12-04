@@ -111,6 +111,66 @@ describe("Sidebar", () => {
     expect(headers[headers.length - 1]).toBe("Tools");
   });
 
+  it("shows expand chevrons only on resource leaves that have children", async () => {
+    const DEPLOY_TABLE = {
+      kind: "deployments",
+      columns: [],
+      rows: [
+        { name: "web-1", namespace: "default", uid: "d1", ownerUids: [] },
+        { name: "web-2", namespace: "default", uid: "d2", ownerUids: [] },
+      ],
+    };
+    const RS_TABLE = {
+      kind: "replicasets",
+      columns: [],
+      rows: [
+        { name: "web-1-abc", namespace: "default", uid: "r1", ownerUids: ["d1"] },
+      ],
+    };
+    const EMPTY = { columns: [], rows: [] };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const url = input instanceof Request ? input.url : String(input);
+        const body = url.includes("/kinds/deployments/table")
+          ? DEPLOY_TABLE
+          : url.includes("/kinds/replicasets/table")
+            ? RS_TABLE
+            : url.includes("/kinds/")
+              ? EMPTY
+              : KINDS;
+        return Promise.resolve(
+          new Response(JSON.stringify(body), { status: 200 }),
+        );
+      }),
+    );
+    renderSidebar();
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "expand deployments" }),
+    );
+
+    // web-1 owns replicaset web-1-abc → expandable; web-2 owns nothing → leaf.
+    expect(
+      await screen.findByRole("button", { name: "expand web-1" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "expand web-2" }),
+    ).not.toBeInTheDocument();
+
+    // The replicaset leaf owns no pods → no chevron either.
+    await userEvent.click(
+      screen.getByRole("button", { name: "expand web-1" }),
+    );
+    expect(await screen.findByText("web-1-abc")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /expand web-1-abc/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /collapse web-1-abc/ }),
+    ).not.toBeInTheDocument();
+  });
+
   it("the Tools branch contains a Board entry", async () => {
     renderSidebar();
     await screen.findByText("Pod");
@@ -286,13 +346,27 @@ describe("resource leaf expansion", () => {
             }),
           );
         if (url.includes("/kinds/deployments/table"))
-          return table([{ name: "web", namespace: "default", uid: "d1" }]);
-        if (url.includes("/kinds/replicasets/table") && url.includes("owner=d1"))
-          return table([{ name: "web-abc", namespace: "default", uid: "r1" }]);
-        if (url.includes("/kinds/pods/table") && url.includes("owner=r1"))
-          return table([{ name: "web-abc-1", namespace: "default", uid: "p1" }]);
+          return table([
+            { name: "web", namespace: "default", uid: "d1", ownerUids: [] },
+          ]);
+        if (url.includes("/kinds/replicasets/table"))
+          return table([
+            {
+              name: "web-abc",
+              namespace: "default",
+              uid: "r1",
+              ownerUids: ["d1"],
+            },
+          ]);
         if (url.includes("/kinds/pods/table"))
-          return table([]);
+          return table([
+            {
+              name: "web-abc-1",
+              namespace: "default",
+              uid: "p1",
+              ownerUids: ["r1"],
+            },
+          ]);
         return Promise.resolve(
           new Response(JSON.stringify(KINDS), { status: 200 }),
         );

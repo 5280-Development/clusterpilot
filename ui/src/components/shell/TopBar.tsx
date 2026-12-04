@@ -22,17 +22,7 @@ import {
 import { useHealth } from "@/hooks/tools";
 import { useConnectionStatusBridge } from "@/ws/bridge";
 import { cn } from "@/lib/utils";
-
-function statusDot(status?: string) {
-  switch (status) {
-    case "CONNECTED":
-      return "bg-emerald-500";
-    case "RECONNECTING":
-      return "bg-amber-500";
-    default:
-      return "bg-muted-foreground/50";
-  }
-}
+import { statusDot } from "@/lib/status-dot";
 
 export function TopBar() {
   const navigate = useNavigate();

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useMemo } from "react";
-import { BrowserRouter, Route, Routes } from "react-router";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 import { TopBar } from "@/components/shell/TopBar";
 import { Sidebar } from "@/components/shell/Sidebar";
 import { TabBar } from "@/components/shell/TabBar";
@@ -36,6 +36,9 @@ const HealthPage = lazy(() =>
 const BoardPage = lazy(() =>
   import("@/pages/BoardPage").then((m) => ({ default: m.BoardPage })),
 );
+const ConnectPage = lazy(() =>
+  import("@/pages/ConnectPage").then((m) => ({ default: m.ConnectPage })),
+);
 const KubeconfigsPage = lazy(() =>
   import("@/pages/KubeconfigsPage").then((m) => ({
     default: m.KubeconfigsPage,
@@ -48,6 +51,7 @@ const NamespacesPage = lazy(() =>
 );
 import { SocketContext, wsUrl } from "@/ws/context";
 import { AuthGate } from "@/components/auth/AuthGate";
+import { useClusters } from "@/hooks/api";
 import { KvSocket } from "@/ws/client";
 import { CommandPalette } from "@/components/shell/CommandPalette";
 import { Toaster } from "@/components/shell/Toaster";
@@ -59,6 +63,14 @@ function EmptyPane() {
       Pick a kind in the sidebar to open a tab.
     </div>
   );
+}
+
+/** Landing route — board when anything is connected, cluster picker otherwise. */
+function StartRedirect() {
+  const { data: clusters } = useClusters();
+  if (clusters === undefined) return <EmptyPane />;
+  const connected = clusters.some((c) => c.status === "CONNECTED");
+  return <Navigate to={connected ? "/board" : "/connect"} replace />;
 }
 
 export function AppRoutes() {
@@ -77,7 +89,7 @@ export function AppRoutes() {
             >
             <ErrorBoundary>
             <Routes>
-              <Route path="/" element={<EmptyPane />} />
+              <Route path="/" element={<StartRedirect />} />
               <Route path="/k/:kind" element={<KindPage />} />
               <Route path="/r/:kind/:namespace/:name" element={<DetailPage />} />
               <Route path="/logs/:kind/:namespace/:name" element={<LogsPage />} />
@@ -90,6 +102,7 @@ export function AppRoutes() {
               <Route path="/metrics" element={<MetricsPage />} />
               <Route path="/health" element={<HealthPage />} />
               <Route path="/board" element={<BoardPage />} />
+              <Route path="/connect" element={<ConnectPage />} />
               <Route path="/namespaces" element={<NamespacesPage />} />
               <Route path="/kubeconfigs" element={<KubeconfigsPage />} />
               <Route path="/search" element={<SearchPage />} />
