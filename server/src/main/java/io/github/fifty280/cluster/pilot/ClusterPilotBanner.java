@@ -33,7 +33,7 @@ final class ClusterPilotBanner implements Banner {
       ██║     ██║     ██║   ██║╚════██║   ██║   ██╔══╝  ██╔══██╗
       ╚██████╗███████╗╚██████╔╝███████║   ██║   ███████╗██║  ██║
        ╚═════╝╚══════╝ ╚═════╝ ╚══════╝   ╚═╝   ╚══════╝╚═╝  ╚═╝
-      ██████╗ ██╗██╗      ██████╗████████╗
+      ██████╗ ██╗██╗      ██████╗ ████████╗
       ██╔══██╗██║██║     ██╔═══██╗╚══██╔══╝
       ██████╔╝██║██║     ██║   ██║   ██║
       ██╔═══╝ ██║██║     ██║   ██║   ██║
@@ -50,10 +50,19 @@ final class ClusterPilotBanner implements Banner {
     final int width = terminalWidth(environment);
 
     final String art = AnsiOutput.toString(AnsiColor.BRIGHT_CYAN, ART);
-    // ART's trailing newline splits into an empty tail — center each
-    // visible line only.
-    for (final String line : art.split("\n", -1)) {
-      out.println(line.isEmpty() ? line : center(line, width));
+    // Center the art as a rigid block: one pad derived from the widest
+    // line, applied uniformly. Centering each line independently shifts
+    // shorter rows right, skewing the letter columns.
+    // ART's trailing newline splits into an empty tail — pad only
+    // non-empty lines.
+    final String[] artLines = art.split("\n", -1);
+    int widest = 0;
+    for (final String line : artLines) {
+      widest = Math.max(widest, printableLength(line));
+    }
+    final int pad = width > widest ? (width - widest) / 2 : 0;
+    for (final String line : artLines) {
+      out.println(line.isEmpty() ? line : " ".repeat(pad) + line);
     }
 
     final String info =
