@@ -1,5 +1,6 @@
 plugins {
     id 'java'
+    id 'maven-publish'
     id 'org.springframework.boot' version '4.2.0'
     id 'io.spring.dependency-management' version '1.1.7'
 }
@@ -131,6 +132,41 @@ tasks.register('exportOpenApiSpec', Exec) {
 tasks.named('bootJar') {
     archiveFileName = 'clusterpilot.jar'
     mainClass = 'io.github.fifty280.cluster.pilot.ClusterPilotApplication'
+}
+
+// ---- Publishing --------------------------------------------------------------
+// Publishes the executable boot jar to this repo's GitHub Packages Maven
+// registry: ./gradlew :server:publish -Pclusterpilot.publish.version=0.2.0
+// Credentials come from ~/.gradle/gradle.properties (gpr.user, gpr.key) or
+// the GITHUB_ACTOR/GITHUB_TOKEN environment (CI).
+publishing {
+    publications {
+        clusterpilot(MavenPublication) {
+            artifactId = 'clusterpilot'
+            version = findProperty('clusterpilot.publish.version') ?: project.version.toString()
+            artifact(tasks.named('bootJar'))
+        }
+    }
+    repositories {
+        maven {
+            name = 'GitHubPackages'
+            url = uri('https://maven.pkg.github.com/paul-tinius/clusterpilot')
+            credentials {
+                username = providers.gradleProperty('gpr.user')
+                    .orElse(providers.environmentVariable('GITHUB_ACTOR'))
+                    .orNull
+                password = providers.gradleProperty('gpr.key')
+                    .orElse(providers.environmentVariable('GITHUB_TOKEN'))
+                    .orNull
+            }
+        }
+    }
+}
+
+// GenerateMavenPom captures the ConfigurationContainer/DependencyHandler,
+// which the configuration cache cannot serialize.
+tasks.withType(GenerateMavenPom).configureEach {
+    notCompatibleWithConfigurationCache('captures project dependency containers')
 }
 
 // ---- Tests ------------------------------------------------------------------
