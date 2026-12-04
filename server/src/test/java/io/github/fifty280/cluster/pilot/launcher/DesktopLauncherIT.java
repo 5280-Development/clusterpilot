@@ -2,6 +2,8 @@ package io.github.fifty280.cluster.pilot.launcher;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.timeout;
+
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.ServerSocket;
@@ -177,7 +179,7 @@ class DesktopLauncherIT {
   }
 
   private boolean awaitHealth(int port) throws InterruptedException {
-    long deadline = System.nanoTime() + HEALTH_TIMEOUT.toNanos();
+    long deadline = System.nanoTime() + timeout(HEALTH_TIMEOUT).toNanos();
     while (System.nanoTime() < deadline) {
       if (process != null && !process.isAlive()) {
         return false; // launcher died — never going to answer
@@ -216,7 +218,7 @@ class DesktopLauncherIT {
    * @return the advertised port, or -1 on timeout / dead process.
    */
   private int awaitAdvertisedPort() throws IOException, InterruptedException {
-    long deadline = System.nanoTime() + LOG_TIMEOUT.toNanos();
+    long deadline = System.nanoTime() + timeout(LOG_TIMEOUT).toNanos();
     while (System.nanoTime() < deadline) {
       if (Files.exists(launcherLog)) {
         Matcher matcher = SESSION_URL.matcher(Files.readString(launcherLog));
@@ -234,7 +236,7 @@ class DesktopLauncherIT {
 
   private boolean awaitLogContaining(String needle)
       throws IOException, InterruptedException {
-    long deadline = System.nanoTime() + LOG_TIMEOUT.toNanos();
+    long deadline = System.nanoTime() + timeout(LOG_TIMEOUT).toNanos();
     while (System.nanoTime() < deadline) {
       if (Files.exists(launcherLog)
           && Files.readString(launcherLog).contains(needle)) {
