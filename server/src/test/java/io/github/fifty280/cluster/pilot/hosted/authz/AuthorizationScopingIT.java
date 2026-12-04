@@ -3,6 +3,7 @@ package io.github.fifty280.cluster.pilot.hosted.authz;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.kubeconfigYaml;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.shutdownQuietly;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.startMockServer;
+import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.timeout;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import tools.jackson.databind.JsonNode;
@@ -283,11 +284,11 @@ class AuthorizationScopingIT {
    * Connects with a bounded 5xx retry. The app's connect does a synchronous
    * upstream probe with a ~2s deadline — a mock momentarily queued behind
    * watch streams returns 502 transiently, so a single attempt flakes under
-   * load. A dead mock still fails, after ~15s of retries.
+   * load. A dead mock still fails, after ~60s of retries.
    */
   private void connectAndTrack(HttpHeaders headers, String context) {
     ResponseEntity<String> response = connect(headers, context);
-    long deadline = System.nanoTime() + Duration.ofSeconds(15).toNanos();
+    long deadline = System.nanoTime() + Duration.ofSeconds(60).toNanos();
     while (response.getStatusCode().is5xxServerError()
         && System.nanoTime() < deadline) {
       try {
@@ -368,7 +369,7 @@ class AuthorizationScopingIT {
 
   /** Next {@code resource-delta} frame carrying {@code name} in its payload. */
   private static JsonNode nextDeltaNamed(WsTestClient client, String name) {
-    long deadline = System.nanoTime() + Duration.ofSeconds(10).toNanos();
+    long deadline = System.nanoTime() + timeout(Duration.ofSeconds(10)).toNanos();
     while (System.nanoTime() < deadline) {
       JsonNode frame = client.pollFrame(Duration.ofMillis(250));
       if (frame != null

@@ -5,6 +5,7 @@ import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.kubeco
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.startMockServer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.shutdownQuietly;
+import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.timeout;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -423,7 +424,7 @@ class WatchHubIT {
 
     /** Poll until a frame of the given type arrives (skipping others). */
     JsonNode nextFrameOfType(String type) {
-      long deadline = System.nanoTime() + Duration.ofSeconds(10).toNanos();
+      long deadline = System.nanoTime() + timeout(Duration.ofSeconds(10)).toNanos();
       while (System.nanoTime() < deadline) {
         JsonNode frame = pollFrame(Duration.ofMillis(200));
         if (frame != null && type.equals(frame.path("type").asText())) {

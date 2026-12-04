@@ -3,6 +3,7 @@ package io.github.fifty280.cluster.pilot.log;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.await;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.kubeconfigYaml;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.shutdownQuietly;
+import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.timeout;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import tools.jackson.databind.JsonNode;
@@ -262,7 +263,7 @@ class LogServiceIT {
 
   /** Next {@code log} frame carrying a real line (notices are skipped). */
   private JsonNode nextLine() {
-    long deadline = System.nanoTime() + Duration.ofSeconds(10).toNanos();
+    long deadline = System.nanoTime() + timeout(Duration.ofSeconds(10)).toNanos();
     while (System.nanoTime() < deadline) {
       JsonNode frame = ws.nextFrameOfType("log");
       JsonNode payload = frame.get("payload");
@@ -275,7 +276,7 @@ class LogServiceIT {
 
   /** Next {@code log} frame carrying a notice (line frames are skipped). */
   private JsonNode nextNotice() {
-    long deadline = System.nanoTime() + Duration.ofSeconds(10).toNanos();
+    long deadline = System.nanoTime() + timeout(Duration.ofSeconds(10)).toNanos();
     while (System.nanoTime() < deadline) {
       JsonNode frame = ws.nextFrameOfType("log");
       JsonNode payload = frame.get("payload");
@@ -432,7 +433,7 @@ class LogServiceIT {
 
     // The historical bound reaches the API server as tailLines (default cap).
     RecordedRequest logRequest = null;
-    long deadline = System.nanoTime() + Duration.ofSeconds(5).toNanos();
+    long deadline = System.nanoTime() + timeout(Duration.ofSeconds(5)).toNanos();
     while (System.nanoTime() < deadline) {
       RecordedRequest r = cluster.takeRequest(500, java.util.concurrent.TimeUnit.MILLISECONDS);
       if (r == null) {
@@ -464,7 +465,7 @@ class LogServiceIT {
     assertThat(payload.get("line").asText()).isEqualTo("INFO only");
 
     RecordedRequest logRequest = null;
-    long deadline = System.nanoTime() + Duration.ofSeconds(5).toNanos();
+    long deadline = System.nanoTime() + timeout(Duration.ofSeconds(5)).toNanos();
     while (System.nanoTime() < deadline) {
       RecordedRequest r = cluster.takeRequest(500, java.util.concurrent.TimeUnit.MILLISECONDS);
       if (r == null) {
