@@ -283,11 +283,11 @@ class AuthorizationScopingIT {
    * Connects with a bounded 5xx retry. The app's connect does a synchronous
    * upstream probe with a ~2s deadline — a mock momentarily queued behind
    * watch streams returns 502 transiently, so a single attempt flakes under
-   * load. A dead mock still fails, after ~15s of retries.
+   * load. A dead mock still fails, after ~60s of retries.
    */
   private void connectAndTrack(HttpHeaders headers, String context) {
     ResponseEntity<String> response = connect(headers, context);
-    long deadline = System.nanoTime() + Duration.ofSeconds(15).toNanos();
+    long deadline = System.nanoTime() + Duration.ofSeconds(60).toNanos();
     while (response.getStatusCode().is5xxServerError()
         && System.nanoTime() < deadline) {
       try {

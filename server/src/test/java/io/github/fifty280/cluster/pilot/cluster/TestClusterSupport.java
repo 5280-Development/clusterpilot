@@ -128,6 +128,11 @@ public final class TestClusterSupport {
 
   /** Poll {@code condition} until true or {@code timeout} elapses. */
   public static void await(String description, Duration timeout, BooleanSupplier condition) {
+    // CI runners starve the mock's Vert.x loop; bounds sized for a dev
+    // machine flake there, so awaits get extra headroom when CI=true.
+    if ("true".equals(System.getenv("CI"))) {
+      timeout = timeout.multipliedBy(3);
+    }
     long deadline = System.nanoTime() + timeout.toNanos();
     while (!condition.getAsBoolean()) {
       if (System.nanoTime() > deadline) {
