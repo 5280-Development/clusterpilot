@@ -1,6 +1,5 @@
 package io.github.fifty280.cluster.pilot.metrics.prometheus;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import io.github.fifty280.cluster.pilot.metrics.dto.UsageReport.Usage;
 import io.fabric8.kubernetes.client.KubernetesClient;
 import io.fabric8.kubernetes.client.http.HttpRequest;
@@ -21,6 +20,7 @@ import java.util.function.ToLongFunction;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.JsonNode;
 
 /**
  * REQ-401.3 — PromQL instant-query client mapping Prometheus usage onto the

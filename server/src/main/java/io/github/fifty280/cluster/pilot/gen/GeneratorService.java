@@ -1,7 +1,5 @@
 package io.github.fifty280.cluster.pilot.gen;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.fifty280.cluster.pilot.cluster.ClusterConnectionManager;
 import io.github.fifty280.cluster.pilot.cluster.ClusterConnectionManager.UnknownConnectionException;
 import io.github.fifty280.cluster.pilot.cluster.ClusterSession;
@@ -28,6 +26,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import org.springframework.stereotype.Service;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * REQ-910 — the kubectl generators.

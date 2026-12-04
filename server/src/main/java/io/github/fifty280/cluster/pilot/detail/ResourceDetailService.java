@@ -2,7 +2,6 @@ package io.github.fifty280.cluster.pilot.detail;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import com.fasterxml.jackson.dataformat.yaml.YAMLGenerator;
@@ -16,6 +15,7 @@ import io.github.fifty280.cluster.pilot.detail.dto.ResourceDetail.EventEntry;
 import io.github.fifty280.cluster.pilot.detail.dto.ResourceDetail.Field;
 import io.github.fifty280.cluster.pilot.detail.dto.ResourceDetail.Metadata;
 import io.github.fifty280.cluster.pilot.detail.dto.ResourceDetail.OwnerRef;
+import io.github.fifty280.cluster.pilot.json.KubeJson;
 import io.github.fifty280.cluster.pilot.resource.KindRegistry;
 import io.github.fifty280.cluster.pilot.resource.KindRegistry.KindDef;
 import io.github.fifty280.cluster.pilot.resource.ResourceService.UnknownKindException;
@@ -26,6 +26,7 @@ import io.fabric8.kubernetes.api.model.HasMetadata;
 import io.fabric8.kubernetes.api.model.ObjectMeta;
 import io.fabric8.kubernetes.api.model.ObjectReference;
 import io.fabric8.kubernetes.client.informers.SharedIndexInformer;
+import io.fabric8.kubernetes.client.utils.Serialization;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
@@ -37,6 +38,7 @@ import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import tools.jackson.databind.JsonNode;
 
 /**
  * REQ-007.1 — the resource detail DTO served from the informer cache: the
@@ -59,9 +61,9 @@ public class ResourceDetailService {
   private static final Duration SYNC_WAIT = Duration.ofSeconds(10);
 
   /**
-   * Tree reader for the generic {@code /status/conditions} extraction — a
-   * plain mapper: the cached object's JSON shape mirrors the API document
-   * for typed kinds and CRDs alike.
+   * Jackson-2 mapper for the YAML bridge — re-parses {@code
+   * Serialization.asJson} output so the emitted document keeps this
+   * pipeline's style.
    */
   private static final ObjectMapper JSON = new ObjectMapper();
 
@@ -189,7 +191,7 @@ public class ResourceDetailService {
    * document shape). Absent or non-array → empty list.
    */
   private static List<Condition> conditionsOf(HasMetadata object) {
-    JsonNode conds = JSON.valueToTree(object).at("/status/conditions");
+    JsonNode conds = KubeJson.MAPPER.valueToTree(object).at("/status/conditions");
     if (!conds.isArray()) {
       return List.of();
     }
@@ -280,7 +282,11 @@ public class ResourceDetailService {
 
   private String toYaml(HasMetadata object) {
     try {
-      return yaml.writeValueAsString(object);
+      // fabric8 8.x model types carry jackson-3-only serializers (Quantity,
+      // IntOrString, …) — route through the client's own mapper, then
+      // re-parse into this pipeline's Jackson 2 tree so the emitted YAML
+      // keeps its style (block, no doc marker, non-null).
+      return yaml.writeValueAsString(JSON.readTree(Serialization.asJson(object)));
     } catch (JsonProcessingException e) {
       throw new IllegalStateException("object not serializable to YAML", e);
     }

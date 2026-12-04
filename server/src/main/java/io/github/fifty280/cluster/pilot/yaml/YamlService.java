@@ -20,6 +20,7 @@ import io.fabric8.kubernetes.client.dsl.MixedOperation;
 import io.fabric8.kubernetes.client.dsl.Resource;
 import io.fabric8.kubernetes.client.dsl.base.PatchContext;
 import io.fabric8.kubernetes.client.dsl.base.PatchType;
+import io.fabric8.kubernetes.client.utils.Serialization;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -289,6 +290,13 @@ public class YamlService {
 
   private String toYaml(Object value) {
     try {
+      if (value instanceof HasMetadata) {
+        // fabric8 8.x model types carry jackson-3-only serializers (Quantity,
+        // IntOrString, …) — route through the client's own mapper, then
+        // re-parse into this pipeline's Jackson 2 tree so the emitted YAML
+        // keeps its style (block, no doc marker, non-null).
+        value = json.readTree(Serialization.asJson(value));
+      }
       return yaml.writeValueAsString(value);
     } catch (JsonProcessingException e) {
       throw new IllegalStateException("object not serializable to YAML", e);

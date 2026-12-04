@@ -3,13 +3,13 @@ package io.github.fifty280.cluster.pilot.discovery;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import io.github.fifty280.cluster.pilot.discovery.ExplainService.UnknownPathException;
 import io.github.fifty280.cluster.pilot.discovery.dto.ExplainNode;
 import io.github.fifty280.cluster.pilot.json.KubeJson;
 import java.io.IOException;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
 
 /**
  * REQ-912 — the {@link ExplainService} projection unit tests: a canned

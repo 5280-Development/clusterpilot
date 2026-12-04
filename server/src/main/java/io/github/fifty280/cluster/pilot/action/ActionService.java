@@ -1,8 +1,5 @@
 package io.github.fifty280.cluster.pilot.action;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.fifty280.cluster.pilot.action.dto.ActionResult;
 import io.github.fifty280.cluster.pilot.cluster.ClusterConnectionManager;
 import io.github.fifty280.cluster.pilot.cluster.ClusterConnectionManager.UnknownConnectionException;
@@ -34,6 +31,9 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.springframework.stereotype.Service;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * REQ-010.1 — server-side mutating quick actions (ConOps §5 {@code
@@ -290,7 +290,7 @@ public class ActionService {
         patch =
             JSON.writeValueAsString(
                 List.of(Map.of("op", "replace", "path", path, "value", image)));
-      } catch (JsonProcessingException e) {
+      } catch (JacksonException e) {
         throw new IllegalStateException("could not encode the image patch", e);
       }
       target.resource().patch(PatchContext.of(PatchType.JSON), patch);
@@ -482,7 +482,7 @@ public class ActionService {
       String patch;
       try {
         patch = JSON.writeValueAsString(Map.of("metadata", Map.of(field, values)));
-      } catch (JsonProcessingException e) {
+      } catch (JacksonException e) {
         throw new IllegalStateException("could not encode the metadata patch", e);
       }
       target.resource().patch(PatchContext.of(PatchType.JSON_MERGE), patch);

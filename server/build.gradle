@@ -18,7 +18,11 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 ext {
-    fabric8Version = '7.9.0'
+    fabric8Version = '8.0.0'
+    // Vert.x 5.2 (fabric8 8.x http client + mockwebserver) needs Netty 4.2 —
+    // Spring's BOM pins 4.1, which lacks MultiThreadIoEventLoopGroup.
+    set('netty.version', '4.2.18.Final')
+    set('netty-tcnative.version', '2.0.84.Final')
     // -Pskip.ui=true is the default: skip the npm cycle; a committed
     // ../ui/dist (Vite layout) is still copied into the jar (see processResources).
     skipUi = (findProperty('clusterpilot.skip.ui') ?: 'true').toBoolean()
@@ -26,6 +30,15 @@ ext {
 
 repositories {
     mavenCentral()
+}
+
+dependencyManagement {
+    // jackson-databind 3.x (fabric8 8.x) requires jackson-annotations >= 2.20
+    // (JsonSerializeAs); Spring's jackson-bom pins 2.19.2 — lift just the
+    // annotations artifact, which stays compatible with Jackson 2 databind.
+    dependencies {
+        dependency 'com.fasterxml.jackson.core:jackson-annotations:2.22'
+    }
 }
 
 dependencies {

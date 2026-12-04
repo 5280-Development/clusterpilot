@@ -1,6 +1,5 @@
 package io.github.fifty280.cluster.pilot.discovery;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import io.github.fifty280.cluster.pilot.cluster.ClusterConnectionManager;
 import io.github.fifty280.cluster.pilot.cluster.ClusterConnectionManager.UnknownConnectionException;
 import io.github.fifty280.cluster.pilot.cluster.ClusterSession;
@@ -14,7 +13,6 @@ import io.fabric8.kubernetes.client.KubernetesClientException;
 import io.fabric8.kubernetes.client.http.HttpRequest;
 import io.fabric8.kubernetes.client.http.HttpResponse;
 import io.github.fifty280.cluster.pilot.json.KubeJson;
-import java.io.IOException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -27,6 +25,8 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import org.springframework.stereotype.Service;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
 
 /**
  * REQ-912 — the {@code kubectl explain} read: resolves the kind's schema in
@@ -132,7 +132,7 @@ public class ExplainService {
     }
     try {
       return KubeJson.MAPPER.readTree(response.body());
-    } catch (IOException e) {
+    } catch (JacksonException e) {
       throw new KubernetesClientException("invalid OpenAPI document from " + url, e);
     }
   }

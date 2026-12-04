@@ -1,6 +1,5 @@
 package io.github.fifty280.cluster.pilot.watch;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.fifty280.cluster.pilot.cluster.ConnectionOwnerResolver;
 import io.github.fifty280.cluster.pilot.watch.WsFrames.ClientMessage;
 import io.github.fifty280.cluster.pilot.watch.WsFrames.Frame;
@@ -23,6 +22,8 @@ import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * REQ-003.1/REQ-003.2 — the {@code /ws} endpoint's session and subscription
@@ -247,7 +248,7 @@ public class WatchHub extends TextWebSocketHandler implements DisposableBean {
     ClientMessage control;
     try {
       control = mapper.readValue(message.getPayload(), ClientMessage.class);
-    } catch (IOException e) {
+    } catch (JacksonException e) {
       emit(session, WsFrames.error("malformed message: " + e.getMessage()));
       return;
     }
