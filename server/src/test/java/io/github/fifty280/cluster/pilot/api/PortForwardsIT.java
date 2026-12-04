@@ -23,6 +23,8 @@ import io.fabric8.kubernetes.client.KubernetesClient;
 import io.fabric8.kubernetes.client.LocalPortForward;
 import io.fabric8.kubernetes.client.dsl.NonDeletingOperation;
 import io.fabric8.kubernetes.client.server.mock.KubernetesMockServer;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -42,6 +44,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.resttestclient.TestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
@@ -66,9 +69,12 @@ import org.springframework.test.context.ActiveProfiles;
  * mutation-gated by {@code MutationPolicyInterceptor}: a read-only context
  * is denied with {@code 403 mutation_denied} before the controller runs.
  */
+@AutoConfigureTestRestTemplate
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("local")
 class PortForwardsIT {
+
+  private static final JsonMapper DESCRIPTOR_MAPPER = new JsonMapper();
 
   private static KubernetesMockServer cluster;
   private static KubernetesClient adminClient;
@@ -148,11 +154,25 @@ class PortForwardsIT {
   }
 
   private ResponseEntity<TunnelDescriptor> create(String context, Map<String, ?> body) {
-    return restTemplate.exchange(
-        api("/api/clusters/" + context + "/portforwards"),
-        HttpMethod.POST,
-        new HttpEntity<>(body),
-        TunnelDescriptor.class);
+    ResponseEntity<JsonNode> raw =
+        restTemplate.exchange(
+            api("/api/clusters/" + context + "/portforwards"),
+            HttpMethod.POST,
+            new HttpEntity<>(body),
+            JsonNode.class);
+    return descriptorResponse(raw);
+  }
+
+  /** Error bodies are not descriptor-shaped — only convert on success. */
+  private static ResponseEntity<TunnelDescriptor> descriptorResponse(
+      ResponseEntity<JsonNode> raw) {
+    TunnelDescriptor body =
+        raw.getStatusCode().is2xxSuccessful() && raw.getBody() != null
+            ? DESCRIPTOR_MAPPER.treeToValue(raw.getBody(), TunnelDescriptor.class)
+            : null;
+    return ResponseEntity.status(raw.getStatusCode())
+        .headers(raw.getHeaders())
+        .body(body);
   }
 
   private ResponseEntity<List<TunnelDescriptor>> list(String context) {

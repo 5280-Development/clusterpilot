@@ -10,6 +10,7 @@ import io.github.fifty280.cluster.pilot.cluster.ClusterConnectionManager;
 import io.github.fifty280.cluster.pilot.cluster.ConnectionOwnerResolver;
 import io.github.fifty280.cluster.pilot.cluster.CredentialSource;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import io.github.fifty280.cluster.pilot.cluster.model.ConnectRequest;
 import io.github.fifty280.cluster.pilot.cluster.model.ProtectionState;
 import io.github.fifty280.cluster.pilot.pf.PortForwardOpener;
@@ -45,6 +46,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.resttestclient.TestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
@@ -77,11 +79,13 @@ import org.springframework.test.context.DynamicPropertySource;
  * read-only → {@code 403 mutation_denied}, protected-locked → {@code 403}
  * without a grant / {@code 201} with a live {@code X-Unlock-Grant}.
  */
+@AutoConfigureTestRestTemplate
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("local")
 class SavedPortForwardsIT {
 
   private static final String GRANT_HEADER = "X-Unlock-Grant";
+  private static final JsonMapper DESCRIPTOR_MAPPER = new JsonMapper();
 
   private static KubernetesMockServer cluster;
   private static KubernetesClient adminClient;
@@ -198,11 +202,19 @@ class SavedPortForwardsIT {
     if (grant != null) {
       headers.set(GRANT_HEADER, grant);
     }
-    return restTemplate.exchange(
-        api("/api/portforwards/saved/" + name + "/launch"),
-        HttpMethod.POST,
-        new HttpEntity<>(headers),
-        TunnelDescriptor.class);
+    ResponseEntity<JsonNode> raw =
+        restTemplate.exchange(
+            api("/api/portforwards/saved/" + name + "/launch"),
+            HttpMethod.POST,
+            new HttpEntity<>(headers),
+            JsonNode.class);
+    TunnelDescriptor body =
+        raw.getStatusCode().is2xxSuccessful() && raw.getBody() != null
+            ? DESCRIPTOR_MAPPER.treeToValue(raw.getBody(), TunnelDescriptor.class)
+            : null;
+    return ResponseEntity.status(raw.getStatusCode())
+        .headers(raw.getHeaders())
+        .body(body);
   }
 
   private String unlock(String context) {

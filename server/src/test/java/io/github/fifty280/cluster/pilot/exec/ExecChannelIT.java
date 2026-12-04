@@ -27,6 +27,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
@@ -38,6 +39,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.resttestclient.TestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
@@ -66,6 +68,7 @@ import org.springframework.web.socket.WebSocketSession;
  * traffic or stray notice frames. Producer-side streaming is covered
  * end-to-end by {@code ExecServiceIT}.
  */
+@AutoConfigureTestRestTemplate
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
     properties = "spring.main.allow-bean-definition-overriding=true")
@@ -193,6 +196,9 @@ class ExecChannelIT {
         WatchHub hub,
         SubscriptionAuthorizer authorizer) {
       ExecWatch silent = org.mockito.Mockito.mock(ExecWatch.class);
+      // Mockito ≥5.17 default-answers CompletableFuture with
+      // completedFuture(null) — a pending future keeps the watch truly silent.
+      org.mockito.Mockito.when(silent.exitCode()).thenReturn(new CompletableFuture<>());
       return new ExecService(connections, hub, authorizer) {
         @Override
         public boolean handle(WebSocketSession session, WsFrames.ClientMessage message) {
