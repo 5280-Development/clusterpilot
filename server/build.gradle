@@ -38,7 +38,7 @@ dependencyManagement {
     // (JsonSerializeAs); Spring's jackson-bom pins 2.19.2 — lift just the
     // annotations artifact, which stays compatible with Jackson 2 databind.
     dependencies {
-        dependency 'com.fasterxml.jackson.core:jackson-annotations:2.22'
+        dependency 'com.fasterxml.jackson.core:jackson-annotations:2.23'
     }
 }
 
