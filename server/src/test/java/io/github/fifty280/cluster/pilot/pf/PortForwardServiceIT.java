@@ -3,6 +3,7 @@ package io.github.fifty280.cluster.pilot.pf;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.await;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.shutdownQuietly;
 
 import io.github.fifty280.cluster.pilot.cluster.ClusterConnectionManager;
 import io.github.fifty280.cluster.pilot.cluster.ClusterSession;
@@ -95,7 +96,7 @@ class PortForwardServiceIT {
     }
     connections.destroy();
     adminClient.close();
-    cluster.shutdown();
+    shutdownQuietly(cluster);
   }
 
   private void createService(

@@ -7,6 +7,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.shutdownQuietly;
 
 import io.github.fifty280.cluster.pilot.cluster.ClusterConnectionManager;
 import io.github.fifty280.cluster.pilot.cluster.ClusterSession;
@@ -81,7 +82,7 @@ class LogServiceTest {
   @AfterEach
   void tearDown() {
     client.close();
-    cluster.destroy();
+    shutdownQuietly(cluster);
   }
 
   private static Pod readyPod(String ns, String name) {

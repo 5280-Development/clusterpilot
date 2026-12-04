@@ -6,6 +6,7 @@ import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.startM
 import static io.github.fifty280.cluster.pilot.crd.CrdFixtures.widgetCr;
 import static io.github.fifty280.cluster.pilot.crd.CrdFixtures.widgetCrd;
 import static org.assertj.core.api.Assertions.assertThat;
+import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.shutdownQuietly;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import io.github.fifty280.cluster.pilot.cluster.ClusterConnectionManager;
@@ -81,7 +82,7 @@ class SearchIT {
   @AfterAll
   static void stopCluster() {
     requestDrainer.interrupt();
-    cluster.shutdown();
+    shutdownQuietly(cluster);
   }
 
   private static void drainRequests() {

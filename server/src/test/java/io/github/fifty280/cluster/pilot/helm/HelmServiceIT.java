@@ -4,6 +4,7 @@ import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.source
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.startMockServer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.shutdownQuietly;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -67,7 +68,7 @@ class HelmServiceIT {
   void tearDown() {
     manager.destroy();
     admin.close();
-    cluster.shutdown();
+    shutdownQuietly(cluster);
   }
 
   private void create(Secret secret) {

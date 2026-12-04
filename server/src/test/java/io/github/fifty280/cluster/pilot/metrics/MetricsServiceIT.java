@@ -4,6 +4,7 @@ import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.await;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.kubeconfigYaml;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.startMockServer;
 import static org.assertj.core.api.Assertions.assertThat;
+import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.shutdownQuietly;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import io.github.fifty280.cluster.pilot.cluster.ContextInfo;
@@ -269,10 +270,10 @@ class MetricsServiceIT {
 
   @AfterAll
   static void stopClusters() {
-    metrics.destroy();
-    late.destroy();
-    prom.destroy();
-    bare.shutdown();
+    shutdownQuietly(metrics);
+    shutdownQuietly(late);
+    shutdownQuietly(prom);
+    shutdownQuietly(bare);
   }
 
   @TestConfiguration

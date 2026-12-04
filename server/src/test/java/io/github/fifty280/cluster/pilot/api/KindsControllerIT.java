@@ -5,6 +5,7 @@ import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.source
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.startMockServer;
 import static io.github.fifty280.cluster.pilot.crd.CrdFixtures.widgetCrdWithColumns;
 import static org.assertj.core.api.Assertions.assertThat;
+import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.shutdownQuietly;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import io.github.fifty280.cluster.pilot.resource.KindRegistry;
@@ -57,8 +58,8 @@ class KindsControllerIT {
 
   @AfterAll
   static void stopClusters() {
-    cluster.shutdown();
-    clusterB.shutdown();
+    shutdownQuietly(cluster);
+    shutdownQuietly(clusterB);
   }
 
   @TestConfiguration

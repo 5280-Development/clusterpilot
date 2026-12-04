@@ -3,6 +3,7 @@ package io.github.fifty280.cluster.pilot.exec;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.kubeconfigYaml;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.startMockServer;
 import static org.assertj.core.api.Assertions.assertThat;
+import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.shutdownQuietly;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -85,7 +86,7 @@ class ExecChannelHostedIT {
 
   @AfterAll
   static void stopAll() {
-    clusterA.shutdown();
+    shutdownQuietly(clusterA);
     if (oidc != null) {
       oidc.shutdown();
     }

@@ -2,6 +2,7 @@ package io.github.fifty280.cluster.pilot.log;
 
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.await;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.kubeconfigYaml;
+import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.shutdownQuietly;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -81,7 +82,7 @@ class LogServiceIT {
 
   @AfterAll
   static void stopCluster() {
-    cluster.destroy();
+    shutdownQuietly(cluster);
   }
 
   @TestConfiguration

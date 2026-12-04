@@ -3,6 +3,7 @@ package io.github.fifty280.cluster.pilot.yaml;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.await;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.kubeconfigYaml;
 import static org.assertj.core.api.Assertions.assertThat;
+import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.shutdownQuietly;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -118,7 +119,7 @@ class YamlServiceIT {
   @AfterAll
   static void stopCluster() {
     requestDrainer.interrupt();
-    cluster.shutdown();
+    shutdownQuietly(cluster);
   }
 
   private static void drainRequests() {

@@ -2,6 +2,7 @@ package io.github.fifty280.cluster.pilot.metrics.prometheus;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.shutdownQuietly;
 
 import io.github.fifty280.cluster.pilot.metrics.dto.UsageReport.Usage;
 import io.github.fifty280.cluster.pilot.metrics.prometheus.PrometheusMetricsClient.Endpoint;
@@ -161,8 +162,8 @@ class PrometheusQueryIT {
 
   @AfterAll
   static void stopServers() {
-    api.destroy();
-    direct.shutdown();
+    shutdownQuietly(api);
+    shutdownQuietly(direct);
   }
 
   @BeforeEach

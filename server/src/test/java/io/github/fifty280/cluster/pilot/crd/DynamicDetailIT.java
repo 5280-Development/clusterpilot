@@ -6,6 +6,7 @@ import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.startM
 import static io.github.fifty280.cluster.pilot.crd.CrdFixtures.widgetCr;
 import static io.github.fifty280.cluster.pilot.crd.CrdFixtures.widgetCrdWithColumns;
 import static org.assertj.core.api.Assertions.assertThat;
+import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.shutdownQuietly;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -70,7 +71,7 @@ class DynamicDetailIT {
 
   @AfterAll
   static void stopCluster() {
-    cluster.shutdown();
+    shutdownQuietly(cluster);
   }
 
   @TestConfiguration

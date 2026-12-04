@@ -2,6 +2,7 @@ package io.github.fifty280.cluster.pilot.action;
 
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.startMockServer;
 import static org.assertj.core.api.Assertions.assertThat;
+import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.shutdownQuietly;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -112,7 +113,7 @@ class Phase4MutationPolicyIT {
   @AfterAll
   static void stopCluster() {
     admin.close();
-    cluster.shutdown();
+    shutdownQuietly(cluster);
   }
 
   @DynamicPropertySource

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.shutdownQuietly;
 
 import io.github.fifty280.cluster.pilot.cluster.TestClusterSupport;
 import io.github.fifty280.cluster.pilot.pf.ServiceTargetResolver.ResolvedTarget;
@@ -50,7 +51,7 @@ class ServiceTargetResolverTest {
   @AfterEach
   void tearDown() {
     client.close();
-    cluster.shutdown();
+    shutdownQuietly(cluster);
   }
 
   // ---------------------------------------------------------------- fixtures

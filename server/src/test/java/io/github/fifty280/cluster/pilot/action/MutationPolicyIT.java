@@ -3,6 +3,7 @@ package io.github.fifty280.cluster.pilot.action;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.kubeconfigYaml;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.startMockServer;
 import static org.assertj.core.api.Assertions.assertThat;
+import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.shutdownQuietly;
 
 import io.github.fifty280.cluster.pilot.cluster.ClusterConnectionManager;
 import io.github.fifty280.cluster.pilot.cluster.ContextInfo;
@@ -79,7 +80,7 @@ class MutationPolicyIT {
 
   @AfterAll
   static void stopCluster() {
-    cluster.shutdown();
+    shutdownQuietly(cluster);
   }
 
   /** Test clock — lets the expiry test advance time deterministically. */

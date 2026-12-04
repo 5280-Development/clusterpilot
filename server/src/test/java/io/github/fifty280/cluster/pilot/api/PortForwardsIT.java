@@ -5,6 +5,7 @@ import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.source
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.startMockServer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.shutdownQuietly;
 
 import io.github.fifty280.cluster.pilot.cluster.ClusterConnectionManager;
 import io.github.fifty280.cluster.pilot.cluster.ConnectionOwnerResolver;
@@ -91,7 +92,7 @@ class PortForwardsIT {
   @AfterAll
   static void stopCluster() {
     adminClient.close();
-    cluster.shutdown();
+    shutdownQuietly(cluster);
   }
 
   @TestConfiguration

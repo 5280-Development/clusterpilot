@@ -3,6 +3,7 @@ package io.github.fifty280.cluster.pilot.api;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.kubeconfigYaml;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.startMockServer;
 import static org.assertj.core.api.Assertions.assertThat;
+import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.shutdownQuietly;
 
 import io.github.fifty280.cluster.pilot.cluster.ContextInfo;
 import io.github.fifty280.cluster.pilot.cluster.CredentialSource;
@@ -58,7 +59,7 @@ class HelmControllerIT {
   @AfterAll
   static void stopServer() {
     admin.close();
-    server.shutdown();
+    shutdownQuietly(server);
   }
 
   @TestConfiguration

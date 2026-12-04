@@ -5,6 +5,7 @@ import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.kubeco
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.startMockServer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.shutdownQuietly;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -66,7 +67,7 @@ class DiffServiceIT {
 
   @AfterAll
   static void stopCluster() {
-    cluster.shutdown();
+    shutdownQuietly(cluster);
   }
 
   @TestConfiguration

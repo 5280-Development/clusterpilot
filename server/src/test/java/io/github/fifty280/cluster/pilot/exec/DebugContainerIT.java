@@ -3,6 +3,7 @@ package io.github.fifty280.cluster.pilot.exec;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.await;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.sourceOf;
 import static org.assertj.core.api.Assertions.assertThat;
+import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.shutdownQuietly;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -113,7 +114,7 @@ class DebugContainerIT {
 
   @AfterAll
   static void stopCluster() {
-    cluster.shutdown();
+    shutdownQuietly(cluster);
   }
 
   @TestConfiguration

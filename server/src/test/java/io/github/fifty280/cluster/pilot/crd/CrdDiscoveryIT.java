@@ -665,7 +665,7 @@ class CrdDiscoveryIT {
         disc.destroy();
         twoClusters.destroy();
         admin2.close();
-        cluster2.shutdown();
+        shutdownQuietly(cluster2);
       }
     }
   }
@@ -762,7 +762,7 @@ class CrdDiscoveryIT {
         disc.destroy();
         twoClusters.destroy();
         admin2.close();
-        cluster2.shutdown();
+        shutdownQuietly(cluster2);
       }
     }
   }
@@ -974,7 +974,7 @@ class CrdDiscoveryIT {
       disc.destroy();
       twoClusters.destroy();
       admin2.close();
-      cluster2.shutdown();
+      shutdownQuietly(cluster2);
     }
   }
 }

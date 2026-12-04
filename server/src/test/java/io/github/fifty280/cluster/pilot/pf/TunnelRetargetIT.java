@@ -2,6 +2,7 @@ package io.github.fifty280.cluster.pilot.pf;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.fail;
+import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.shutdownQuietly;
 
 import io.github.fifty280.cluster.pilot.cluster.ClusterConnectionManager;
 import io.github.fifty280.cluster.pilot.cluster.ClusterSession;
@@ -113,7 +114,7 @@ class TunnelRetargetIT {
     }
     connections.destroy();
     adminClient.close();
-    cluster.shutdown();
+    shutdownQuietly(cluster);
   }
 
   // ---- fixtures ---------------------------------------------------------------

@@ -3,6 +3,7 @@ package io.github.fifty280.cluster.pilot.action;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.kubeconfigYaml;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.startMockServer;
 import static org.assertj.core.api.Assertions.assertThat;
+import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.shutdownQuietly;
 
 import io.github.fifty280.cluster.pilot.cluster.ClusterConnectionManager;
 import io.github.fifty280.cluster.pilot.cluster.ConnectionOwnerResolver;
@@ -120,7 +121,7 @@ class Phase2MutationPolicyIT {
   @AfterAll
   static void stopCluster() {
     admin.close();
-    cluster.shutdown();
+    shutdownQuietly(cluster);
   }
 
   @TestConfiguration

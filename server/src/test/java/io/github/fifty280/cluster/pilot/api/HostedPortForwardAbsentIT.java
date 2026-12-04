@@ -3,6 +3,7 @@ package io.github.fifty280.cluster.pilot.api;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.kubeconfigYaml;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.startMockServer;
 import static org.assertj.core.api.Assertions.assertThat;
+import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.shutdownQuietly;
 
 import io.github.fifty280.cluster.pilot.hosted.MockOidcServer;
 import io.github.fifty280.cluster.pilot.hosted.authz.VisibleContextCache;
@@ -77,7 +78,7 @@ class HostedPortForwardAbsentIT {
 
   @AfterAll
   static void stopAll() {
-    cluster.shutdown();
+    shutdownQuietly(cluster);
     if (oidc != null) {
       oidc.shutdown();
     }

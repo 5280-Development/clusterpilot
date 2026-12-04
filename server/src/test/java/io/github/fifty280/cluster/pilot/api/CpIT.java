@@ -3,6 +3,7 @@ package io.github.fifty280.cluster.pilot.api;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.sourceOf;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.startMockServer;
 import static org.assertj.core.api.Assertions.assertThat;
+import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.shutdownQuietly;
 
 import io.github.fifty280.cluster.pilot.cluster.ClusterConnectionManager;
 import io.github.fifty280.cluster.pilot.cluster.ConnectionOwnerResolver;
@@ -78,7 +79,7 @@ class CpIT {
   @AfterAll
   static void stopCluster() {
     adminClient.close();
-    cluster.shutdown();
+    shutdownQuietly(cluster);
   }
 
   /** One recorded exec open plus the stub watch it returned. */

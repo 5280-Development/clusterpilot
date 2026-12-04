@@ -4,6 +4,7 @@ import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.await;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.sourceOf;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.startMockServer;
 import static org.assertj.core.api.Assertions.assertThat;
+import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.shutdownQuietly;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import io.fabric8.kubernetes.api.model.ConfigMapBuilder;
@@ -52,8 +53,8 @@ class DiffControllerIT {
 
   @AfterAll
   static void stopClusters() {
-    serverA.shutdown();
-    serverB.shutdown();
+    shutdownQuietly(serverA);
+    shutdownQuietly(serverB);
   }
 
   @TestConfiguration

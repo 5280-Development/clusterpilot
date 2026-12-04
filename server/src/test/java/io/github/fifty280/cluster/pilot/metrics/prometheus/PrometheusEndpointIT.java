@@ -3,6 +3,7 @@ package io.github.fifty280.cluster.pilot.metrics.prometheus;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.kubeconfigYaml;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.startMockServer;
 import static org.assertj.core.api.Assertions.assertThat;
+import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.shutdownQuietly;
 
 import io.github.fifty280.cluster.pilot.cluster.ClusterConnectionManager;
 import io.github.fifty280.cluster.pilot.cluster.ContextInfo;
@@ -126,9 +127,9 @@ class PrometheusEndpointIT {
 
   @AfterAll
   static void stopClusters() {
-    prom.destroy();
-    late.destroy();
-    bare.shutdown();
+    shutdownQuietly(prom);
+    shutdownQuietly(late);
+    shutdownQuietly(bare);
     fakePrometheus.stop(0);
   }
 

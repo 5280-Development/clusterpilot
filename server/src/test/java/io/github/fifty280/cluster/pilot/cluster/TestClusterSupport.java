@@ -113,6 +113,19 @@ public final class TestClusterSupport {
     }
   }
 
+  /** {@link #shutdownQuietly(KubernetesMockServer)} for a bare {@link MockWebServer}. */
+  public static void shutdownQuietly(MockWebServer server) {
+    try {
+      server.shutdown();
+    } catch (IllegalStateException e) {
+      if (!(e.getCause() instanceof TimeoutException)) {
+        throw e;
+      }
+      System.err.println(
+          "TestClusterSupport: tolerated slow Vert.x shutdown in mock-server teardown");
+    }
+  }
+
   /** Poll {@code condition} until true or {@code timeout} elapses. */
   public static void await(String description, Duration timeout, BooleanSupplier condition) {
     long deadline = System.nanoTime() + timeout.toNanos();
