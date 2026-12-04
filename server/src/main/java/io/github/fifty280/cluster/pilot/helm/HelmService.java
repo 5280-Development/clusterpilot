@@ -1,9 +1,5 @@
 package io.github.fifty280.cluster.pilot.helm;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import io.github.fifty280.cluster.pilot.cluster.ClusterConnectionManager;
 import io.github.fifty280.cluster.pilot.cluster.ClusterConnectionManager.UnknownConnectionException;
 import io.github.fifty280.cluster.pilot.cluster.ClusterSession;
@@ -12,7 +8,6 @@ import io.github.fifty280.cluster.pilot.helm.dto.HelmRelease;
 import io.github.fifty280.cluster.pilot.helm.dto.HelmReleaseDetail;
 import io.github.fifty280.cluster.pilot.helm.dto.HelmReleaseDetail.HelmRevision;
 import io.fabric8.kubernetes.api.model.Secret;
-import java.io.IOException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -22,6 +17,10 @@ import java.util.TreeMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.dataformat.yaml.YAMLMapper;
 
 /**
  * REQ-105.2 — helm release reads through the Kubernetes client only: every
@@ -62,7 +61,7 @@ public class HelmService {
   /** Storage-secret type written by helm v3. */
   private static final String RELEASE_SECRET_TYPE = "helm.sh/release.v1";
 
-  private static final ObjectMapper YAML = new ObjectMapper(new YAMLFactory());
+  private static final YAMLMapper YAML = new YAMLMapper();
 
   private final ClusterConnectionManager connections;
 
@@ -232,13 +231,13 @@ public class HelmService {
         return "";
       }
       return YAML.writeValueAsString(merged);
-    } catch (IOException e) {
+    } catch (JacksonException e) {
       log.debug("stored helm values are not parseable YAML; returning user values verbatim", e);
       return userValues != null ? userValues : chartDefaults != null ? chartDefaults : "";
     }
   }
 
-  private static JsonNode readYaml(String doc) throws IOException {
+  private static JsonNode readYaml(String doc) {
     if (doc == null || doc.isBlank()) {
       return null;
     }
@@ -253,7 +252,7 @@ public class HelmService {
       return override;
     }
     if (base.isObject() && override.isObject()) {
-      ObjectNode merged = base.deepCopy();
+      ObjectNode merged = (ObjectNode) base.deepCopy();
       override
           .properties()
           .forEach(

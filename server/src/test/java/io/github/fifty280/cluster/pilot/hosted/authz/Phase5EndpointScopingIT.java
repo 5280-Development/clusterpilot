@@ -3,8 +3,8 @@ package io.github.fifty280.cluster.pilot.hosted.authz;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.shutdownQuietly;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import io.github.fifty280.cluster.pilot.hosted.MockOidcServer;
 import io.fabric8.kubernetes.api.model.ServiceBuilder;
 import io.fabric8.kubernetes.client.KubernetesClient;
@@ -30,7 +30,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpEntity;
@@ -569,12 +569,12 @@ class Phase5EndpointScopingIT {
     // items}, each item only identity + quantity fields.
     JsonNode report = MAPPER.readTree(pods.getBody());
     List<String> fields = new ArrayList<>();
-    report.fieldNames().forEachRemaining(fields::add);
+    report.propertyNames().forEach(fields::add);
     assertThat(fields)
         .containsExactlyInAnyOrder("context", "kind", "available", "reason", "items");
     for (JsonNode item : report.get("items")) {
       List<String> itemFields = new ArrayList<>();
-      item.fieldNames().forEachRemaining(itemFields::add);
+      item.propertyNames().forEach(itemFields::add);
       assertThat(itemFields)
           .containsExactlyInAnyOrder(
               "namespace",

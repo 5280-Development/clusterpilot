@@ -1,6 +1,5 @@
 package io.github.fifty280.cluster.pilot.node;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.fifty280.cluster.pilot.cluster.ClusterConnectionManager;
 import io.github.fifty280.cluster.pilot.cluster.ClusterConnectionManager.UnknownConnectionException;
 import io.github.fifty280.cluster.pilot.cluster.ClusterSession;
@@ -32,6 +31,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * REQ-901 — node lifecycle: cordon/uncordon (merge-patch {@code

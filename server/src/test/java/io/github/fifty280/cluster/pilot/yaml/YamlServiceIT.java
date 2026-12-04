@@ -5,8 +5,8 @@ import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.kubeco
 import static org.assertj.core.api.Assertions.assertThat;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.shutdownQuietly;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import io.github.fifty280.cluster.pilot.cluster.ContextInfo;
 import io.github.fifty280.cluster.pilot.cluster.CredentialSource;
 import io.fabric8.kubernetes.api.model.ConfigMapBuilder;
@@ -35,7 +35,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
@@ -280,10 +280,9 @@ class YamlServiceIT {
         .isTrue();
     JsonNode patch = preview.getBody().get("patch");
     assertThat(preview.getBody().get("changed").asBoolean()).isTrue();
-    assertThat(patch.fieldNames()).as("patch top-level keys").toIterable().containsExactly("data");
-    assertThat(patch.get("data").fieldNames())
+    assertThat(patch.propertyNames()).as("patch top-level keys").containsExactly("data");
+    assertThat(patch.get("data").propertyNames())
         .as("patch touches only the changed field, not data.b")
-        .toIterable()
         .containsExactly("a");
     assertThat(patch.get("data").get("a").asText()).isEqualTo("9");
 
@@ -315,8 +314,8 @@ class YamlServiceIT {
     } catch (Exception e) {
       throw new AssertionError("patch body not JSON: " + rawBody, e);
     }
-    assertThat(sent.fieldNames()).toIterable().containsExactly("data");
-    assertThat(sent.get("data").fieldNames()).toIterable().containsExactly("a");
+    assertThat(sent.propertyNames()).containsExactly("data");
+    assertThat(sent.get("data").propertyNames()).containsExactly("a");
     assertThat(sent.get("data").get("a").asText()).isEqualTo("9");
     assertThat(requestsTo("PUT", "/api/v1/namespaces/team-a/configmaps/cm-edit"))
         .as("no full-object PUT")

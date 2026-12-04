@@ -8,9 +8,9 @@ import static io.github.fifty280.cluster.pilot.crd.CrdFixtures.widgetCrdWithColu
 import static org.assertj.core.api.Assertions.assertThat;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.shutdownQuietly;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.dataformat.yaml.YAMLMapper;
 import io.github.fifty280.cluster.pilot.cluster.ContextInfo;
 import io.github.fifty280.cluster.pilot.cluster.CredentialSource;
 import io.github.fifty280.cluster.pilot.resource.KindRegistry;
@@ -33,7 +33,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
@@ -420,7 +420,7 @@ class DynamicDetailIT {
     // The merge patch carries only the changed field — managed metadata and
     // status are normalized away before the diff runs.
     JsonNode patch = previewBody.get("patch");
-    assertThat(patch.fieldNames()).toIterable().containsExactly("spec");
+    assertThat(patch.propertyNames()).containsExactly("spec");
     assertThat(patch.get("spec").get("replicas").asInt()).isEqualTo(5);
     assertThat(previewBody.get("diff").asText()).contains("@@").contains("replicas");
 

@@ -1,17 +1,11 @@
 package io.github.fifty280.cluster.pilot.diff;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
-import com.fasterxml.jackson.dataformat.yaml.YAMLGenerator;
-import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
 import io.github.fifty280.cluster.pilot.cluster.ClusterConnectionManager;
 import io.github.fifty280.cluster.pilot.cluster.ClusterConnectionManager.UnknownConnectionException;
 import io.github.fifty280.cluster.pilot.cluster.ClusterSession;
 import io.github.fifty280.cluster.pilot.diff.dto.DiffDocuments;
+import io.github.fifty280.cluster.pilot.json.KubeJson;
 import io.github.fifty280.cluster.pilot.diff.dto.DiffDocuments.SourceDocument;
 import io.github.fifty280.cluster.pilot.diff.dto.DiffDocuments.TargetDocument;
 import io.github.fifty280.cluster.pilot.resource.KindRegistry;
@@ -22,10 +16,16 @@ import io.fabric8.kubernetes.api.model.HasMetadata;
 import io.fabric8.kubernetes.api.model.KubernetesResourceList;
 import io.fabric8.kubernetes.client.dsl.MixedOperation;
 import io.fabric8.kubernetes.client.dsl.Resource;
-import io.fabric8.kubernetes.client.utils.Serialization;
 import java.util.Map;
 import java.util.Set;
 import org.springframework.stereotype.Service;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.dataformat.yaml.YAMLFactory;
+import tools.jackson.dataformat.yaml.YAMLMapper;
+import tools.jackson.dataformat.yaml.YAMLWriteFeature;
 
 /**
  * REQ-103.1 — resolves the two documents of a resource diff, on demand with
@@ -84,10 +84,11 @@ public class DiffService {
     this.registry = registry;
     this.yaml =
         YAMLMapper.builder(new YAMLFactory())
-            .disable(YAMLGenerator.Feature.WRITE_DOC_START_MARKER)
-            .serializationInclusion(JsonInclude.Include.NON_NULL)
+            .disable(YAMLWriteFeature.WRITE_DOC_START_MARKER)
+            .changeDefaultPropertyInclusion(
+                v -> v.withValueInclusion(JsonInclude.Include.NON_NULL))
             .build();
-    this.json = new ObjectMapper();
+    this.json = KubeJson.MAPPER;
   }
 
   /** Identity of one live diff side: a named object on a connected context. */
@@ -190,7 +191,7 @@ public class DiffService {
     JsonNode parsed;
     try {
       parsed = json.readTree(embedded);
-    } catch (JsonProcessingException e) {
+    } catch (JacksonException e) {
       throw new DiffTargetNotFoundException(
           LAST_APPLIED_ANNOTATION + " annotation on " + describe(source)
               + " is not valid JSON: " + e.getOriginalMessage());
@@ -268,7 +269,7 @@ public class DiffService {
   private ObjectNode toTree(HasMetadata live) {
     try {
       return (ObjectNode) yaml.readTree(toYaml(live));
-    } catch (JsonProcessingException e) {
+    } catch (JacksonException e) {
       throw new IllegalStateException("live object did not round-trip through YAML", e);
     }
   }
@@ -308,13 +309,12 @@ public class DiffService {
     try {
       if (value instanceof HasMetadata) {
         // fabric8 8.x model types carry jackson-3-only serializers (Quantity,
-        // IntOrString, …) — route through the client's own mapper, then
-        // re-parse into this pipeline's Jackson 2 tree so the emitted YAML
-        // keeps its style (block, no doc marker, non-null).
-        value = json.readTree(Serialization.asJson(value));
+        // IntOrString, …) — render through the shared mapper first so the
+        // emitted YAML keeps its style (block, no doc marker, non-null).
+        value = KubeJson.MAPPER.valueToTree(value);
       }
       return yaml.writeValueAsString(value);
-    } catch (JsonProcessingException e) {
+    } catch (JacksonException e) {
       throw new IllegalStateException("object not serializable to YAML", e);
     }
   }

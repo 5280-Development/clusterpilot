@@ -1,6 +1,5 @@
 package io.github.fifty280.cluster.pilot.api;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import io.github.fifty280.cluster.pilot.cluster.ClusterConnectionManager.UnknownConnectionException;
 import io.github.fifty280.cluster.pilot.resource.ResourceService.UnknownKindException;
 import io.github.fifty280.cluster.pilot.yaml.YamlService;
@@ -27,6 +26,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import tools.jackson.databind.JsonNode;
 
 /**
  * REQ-008 — YAML endpoints for the viewer/editor:

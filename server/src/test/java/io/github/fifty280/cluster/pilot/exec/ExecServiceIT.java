@@ -6,9 +6,9 @@ import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.startM
 import static org.assertj.core.api.Assertions.assertThat;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.shutdownQuietly;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import io.github.fifty280.cluster.pilot.cluster.ClusterConnectionManager;
 import io.github.fifty280.cluster.pilot.cluster.CredentialSource;
 import io.github.fifty280.cluster.pilot.cluster.model.ConnectRequest;

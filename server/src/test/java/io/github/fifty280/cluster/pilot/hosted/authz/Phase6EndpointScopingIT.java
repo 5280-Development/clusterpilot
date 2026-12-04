@@ -5,8 +5,8 @@ import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.shutdo
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.startMockServer;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import io.github.fifty280.cluster.pilot.hosted.MockOidcServer;
 import io.fabric8.kubernetes.api.model.OwnerReference;
 import io.fabric8.kubernetes.api.model.OwnerReferenceBuilder;
@@ -30,7 +30,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpEntity;
@@ -557,14 +557,14 @@ class Phase6EndpointScopingIT {
     // shaped field can ride along).
     JsonNode model = MAPPER.readTree(table(a, CTX, "selector=app=web").getBody());
     List<String> fields = new ArrayList<>();
-    model.fieldNames().forEachRemaining(fields::add);
+    model.propertyNames().forEach(fields::add);
     assertThat(fields).containsExactlyInAnyOrder("context", "kind", "columns", "rows");
     assertThat(model.get("rows"))
         .as("shape sweep must see at least one row — a vacuous loop proves nothing")
         .isNotEmpty();
     for (JsonNode row : model.get("rows")) {
       List<String> rowFields = new ArrayList<>();
-      row.fieldNames().forEachRemaining(rowFields::add);
+      row.propertyNames().forEach(rowFields::add);
       assertThat(rowFields)
           .containsExactlyInAnyOrder(
               "context", "namespace", "name", "uid", "cells", "labels", "ownerUids");

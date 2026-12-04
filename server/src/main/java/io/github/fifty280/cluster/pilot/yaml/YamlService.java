@@ -1,16 +1,10 @@
 package io.github.fifty280.cluster.pilot.yaml;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
-import com.fasterxml.jackson.dataformat.yaml.YAMLGenerator;
-import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
 import io.github.fifty280.cluster.pilot.cluster.ClusterConnectionManager;
 import io.github.fifty280.cluster.pilot.cluster.ClusterConnectionManager.UnknownConnectionException;
 import io.github.fifty280.cluster.pilot.cluster.ClusterSession;
+import io.github.fifty280.cluster.pilot.json.KubeJson;
 import io.github.fifty280.cluster.pilot.resource.KindRegistry;
 import io.github.fifty280.cluster.pilot.resource.ResourceService.UnknownKindException;
 import io.fabric8.kubernetes.api.model.HasMetadata;
@@ -20,7 +14,6 @@ import io.fabric8.kubernetes.client.dsl.MixedOperation;
 import io.fabric8.kubernetes.client.dsl.Resource;
 import io.fabric8.kubernetes.client.dsl.base.PatchContext;
 import io.fabric8.kubernetes.client.dsl.base.PatchType;
-import io.fabric8.kubernetes.client.utils.Serialization;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -28,6 +21,13 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import org.springframework.stereotype.Service;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.dataformat.yaml.YAMLFactory;
+import tools.jackson.dataformat.yaml.YAMLMapper;
+import tools.jackson.dataformat.yaml.YAMLWriteFeature;
 
 /**
  * REQ-008.2 — object YAML for the Monaco viewer/editor: fetch the live
@@ -82,10 +82,11 @@ public class YamlService {
     this.registry = registry;
     this.yaml =
         YAMLMapper.builder(new YAMLFactory())
-            .disable(YAMLGenerator.Feature.WRITE_DOC_START_MARKER)
-            .serializationInclusion(JsonInclude.Include.NON_NULL)
+            .disable(YAMLWriteFeature.WRITE_DOC_START_MARKER)
+            .changeDefaultPropertyInclusion(
+                v -> v.withValueInclusion(JsonInclude.Include.NON_NULL))
             .build();
-    this.json = new ObjectMapper().setSerializationInclusion(JsonInclude.Include.NON_NULL);
+    this.json = KubeJson.MAPPER;
   }
 
   /** A serialized object document. */
@@ -163,7 +164,7 @@ public class YamlService {
     String patchJson;
     try {
       patchJson = json.writeValueAsString(patch);
-    } catch (JsonProcessingException e) {
+    } catch (JacksonException e) {
       throw new InvalidRequestException("patch is not serializable: " + e.getMessage());
     }
     HasMetadata updated = resource.patch(PatchContext.of(PatchType.JSON_MERGE), patchJson);
@@ -277,8 +278,7 @@ public class YamlService {
           }
         }
       }
-      for (Iterator<String> it = liveObj.fieldNames(); it.hasNext(); ) {
-        String key = it.next();
+      for (String key : liveObj.propertyNames()) {
         if (!subObj.has(key)) {
           patch.putNull(key);
         }
@@ -292,13 +292,12 @@ public class YamlService {
     try {
       if (value instanceof HasMetadata) {
         // fabric8 8.x model types carry jackson-3-only serializers (Quantity,
-        // IntOrString, …) — route through the client's own mapper, then
-        // re-parse into this pipeline's Jackson 2 tree so the emitted YAML
-        // keeps its style (block, no doc marker, non-null).
-        value = json.readTree(Serialization.asJson(value));
+        // IntOrString, …) — render through the shared mapper first so the
+        // emitted YAML keeps its style (block, no doc marker, non-null).
+        value = KubeJson.MAPPER.valueToTree(value);
       }
       return yaml.writeValueAsString(value);
-    } catch (JsonProcessingException e) {
+    } catch (JacksonException e) {
       throw new IllegalStateException("object not serializable to YAML", e);
     }
   }

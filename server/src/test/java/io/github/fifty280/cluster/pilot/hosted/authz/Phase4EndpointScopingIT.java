@@ -4,8 +4,8 @@ import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.startM
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.shutdownQuietly;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import io.github.fifty280.cluster.pilot.hosted.MockOidcServer;
 import io.fabric8.kubernetes.api.model.ConfigMapBuilder;
 import io.fabric8.kubernetes.client.KubernetesClient;
@@ -27,7 +27,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpEntity;
@@ -661,7 +661,7 @@ class Phase4EndpointScopingIT {
     // The uniform entry shape — exactly {name, source, addedAt, contexts}.
     for (JsonNode entry : MAPPER.readTree(list.getBody())) {
       List<String> fields = new ArrayList<>();
-      entry.fieldNames().forEachRemaining(fields::add);
+      entry.propertyNames().forEach(fields::add);
       assertThat(fields).containsExactlyInAnyOrder("name", "source", "addedAt", "contexts");
     }
 

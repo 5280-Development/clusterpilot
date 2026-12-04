@@ -1,11 +1,5 @@
 package io.github.fifty280.cluster.pilot.kubeconfig.saved;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.databind.json.JsonMapper;
 import io.github.fifty280.cluster.pilot.cluster.KubeconfigContexts;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -25,6 +19,12 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.cfg.DateTimeFeature;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * REQ-305.1 — local-mode {@link SavedKubeconfigStore}: uploaded kubeconfigs
@@ -97,12 +97,11 @@ public class FileSavedKubeconfigStore implements SavedKubeconfigStore {
 
   private static final ObjectMapper MAPPER =
       JsonMapper.builder()
-          // Instant (de)serialization for addedAt.
-          .findAndAddModules()
-          .build()
+          // java-time support is built into jackson-databind 3 — no module.
           .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
           // ISO-8601 strings in the manifest, not epoch numbers.
-          .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+          .disable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS)
+          .build();
 
   private final Path dir;
   private final Path manifest;
@@ -351,7 +350,7 @@ public class FileSavedKubeconfigStore implements SavedKubeconfigStore {
                         continue;
                       }
                       entries.add(converted);
-                    } catch (JsonProcessingException | IllegalArgumentException e) {
+                    } catch (JacksonException | IllegalArgumentException e) {
                       log.warn(
                           "skipping malformed manifest entry for owner '{}' in {}: {}",
                           field.getKey(),
@@ -384,7 +383,7 @@ public class FileSavedKubeconfigStore implements SavedKubeconfigStore {
     try {
       Files.createDirectories(dir);
       Files.deleteIfExists(tmp); // stale temp from an earlier crashed write
-      MAPPER.writerWithDefaultPrettyPrinter().writeValue(tmp.toFile(), all);
+      MAPPER.writer().withDefaultPrettyPrinter().writeValue(tmp.toFile(), all);
       moveAtomically(tmp, manifest);
     } catch (IOException e) {
       try {

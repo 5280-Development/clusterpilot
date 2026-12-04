@@ -1,6 +1,5 @@
 package io.github.fifty280.cluster.pilot.action;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.fifty280.cluster.pilot.action.ProtectedContextGuard.PolicyError;
 import io.github.fifty280.cluster.pilot.action.ProtectedContextGuard.Verdict;
 import io.github.fifty280.cluster.pilot.cluster.ClusterConnectionManager;
@@ -17,6 +16,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.HandlerMapping;
 import org.springframework.web.util.UriUtils;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * REQ-011.1 — HTTP-layer enforcement of the mutation policy. Registered on

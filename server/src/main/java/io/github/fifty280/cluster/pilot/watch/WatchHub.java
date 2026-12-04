@@ -23,6 +23,7 @@ import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
 import tools.jackson.core.JacksonException;
+import io.github.fifty280.cluster.pilot.json.KubeJson;
 import tools.jackson.databind.ObjectMapper;
 
 /**
@@ -158,11 +159,10 @@ public class WatchHub extends TextWebSocketHandler implements DisposableBean {
   private final Object subscriptionLock = new Object();
 
   public WatchHub(
-      ObjectMapper mapper,
       SubscriptionAuthorizer authorizer,
       ObjectProvider<ChannelSubscriptionPolicy> channelPolicies,
       ObjectProvider<ClientMessageHandler> clientMessageHandlers) {
-    this.mapper = mapper;
+    this.mapper = KubeJson.MAPPER;
     this.authorizer = authorizer;
     this.channelPolicies = channelPolicies.orderedStream().toList();
     this.clientMessageHandlerProvider = clientMessageHandlers;

@@ -1,8 +1,5 @@
 package io.github.fifty280.cluster.pilot.pf.saved;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.AtomicMoveNotSupportedException;
@@ -20,6 +17,10 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * REQ-206.1 — local-mode {@link SavedPortForwardStore}: a JSON file at
@@ -53,8 +54,9 @@ public class FileSavedPortForwardStore implements SavedPortForwardStore {
   private static final Logger log = LoggerFactory.getLogger(FileSavedPortForwardStore.class);
 
   private static final ObjectMapper MAPPER =
-      new ObjectMapper()
-          .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+      JsonMapper.builder()
+          .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
+          .build();
 
   private static final TypeReference<Map<String, List<SavedPortForwardConfig>>> FILE_SHAPE =
       new TypeReference<>() {};
@@ -111,6 +113,9 @@ public class FileSavedPortForwardStore implements SavedPortForwardStore {
    * never an exception to the caller.
    */
   private Map<String, List<SavedPortForwardConfig>> load() {
+    if (!Files.exists(file)) {
+      return new LinkedHashMap<>();
+    }
     try {
       Map<String, List<SavedPortForwardConfig>> all =
           MAPPER.readValue(file.toFile(), FILE_SHAPE);
@@ -125,9 +130,7 @@ public class FileSavedPortForwardStore implements SavedPortForwardStore {
       all.forEach(
           (owner, configs) -> copy.put(owner, new ArrayList<>(List.copyOf(configs))));
       return copy;
-    } catch (NoSuchFileException e) {
-      return new LinkedHashMap<>();
-    } catch (IOException | RuntimeException e) {
+    } catch (RuntimeException e) {
       log.warn(
           "saved port-forward store {} is unreadable ({}); treating it as empty",
           file,
@@ -149,7 +152,7 @@ public class FileSavedPortForwardStore implements SavedPortForwardStore {
         Files.createDirectories(parent);
       }
       Files.deleteIfExists(tmp); // stale temp from an earlier crashed write
-      MAPPER.writerWithDefaultPrettyPrinter().writeValue(tmp.toFile(), all);
+      MAPPER.writer().withDefaultPrettyPrinter().writeValue(tmp.toFile(), all);
       try {
         Files.move(tmp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
       } catch (AtomicMoveNotSupportedException e) {

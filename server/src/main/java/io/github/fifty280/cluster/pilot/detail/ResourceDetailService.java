@@ -1,11 +1,6 @@
 package io.github.fifty280.cluster.pilot.detail;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
-import com.fasterxml.jackson.dataformat.yaml.YAMLGenerator;
-import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
 import io.github.fifty280.cluster.pilot.cluster.ClusterConnectionManager;
 import io.github.fifty280.cluster.pilot.cluster.ClusterConnectionManager.UnknownConnectionException;
 import io.github.fifty280.cluster.pilot.cluster.ClusterSession;
@@ -26,7 +21,6 @@ import io.fabric8.kubernetes.api.model.HasMetadata;
 import io.fabric8.kubernetes.api.model.ObjectMeta;
 import io.fabric8.kubernetes.api.model.ObjectReference;
 import io.fabric8.kubernetes.client.informers.SharedIndexInformer;
-import io.fabric8.kubernetes.client.utils.Serialization;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
@@ -38,7 +32,12 @@ import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.dataformat.yaml.YAMLFactory;
+import tools.jackson.dataformat.yaml.YAMLMapper;
+import tools.jackson.dataformat.yaml.YAMLWriteFeature;
 
 /**
  * REQ-007.1 — the resource detail DTO served from the informer cache: the
@@ -61,11 +60,10 @@ public class ResourceDetailService {
   private static final Duration SYNC_WAIT = Duration.ofSeconds(10);
 
   /**
-   * Jackson-2 mapper for the YAML bridge — re-parses {@code
-   * Serialization.asJson} output so the emitted document keeps this
-   * pipeline's style.
+   * Kubernetes-shaped JSON — fabric8 8.x model types carry jackson-3-only
+   * serializers, so generic reads go through {@link KubeJson#MAPPER}.
    */
-  private static final ObjectMapper JSON = new ObjectMapper();
+  private static final ObjectMapper JSON = KubeJson.MAPPER;
 
   private static final List<String> PODS_TAB = List.of("pods");
 
@@ -98,8 +96,9 @@ public class ResourceDetailService {
     this.registry = registry;
     this.yaml =
         YAMLMapper.builder(new YAMLFactory())
-            .disable(YAMLGenerator.Feature.WRITE_DOC_START_MARKER)
-            .serializationInclusion(JsonInclude.Include.NON_NULL)
+            .disable(YAMLWriteFeature.WRITE_DOC_START_MARKER)
+            .changeDefaultPropertyInclusion(
+                v -> v.withValueInclusion(JsonInclude.Include.NON_NULL))
             .build();
   }
 
@@ -283,11 +282,10 @@ public class ResourceDetailService {
   private String toYaml(HasMetadata object) {
     try {
       // fabric8 8.x model types carry jackson-3-only serializers (Quantity,
-      // IntOrString, …) — route through the client's own mapper, then
-      // re-parse into this pipeline's Jackson 2 tree so the emitted YAML
-      // keeps its style (block, no doc marker, non-null).
-      return yaml.writeValueAsString(JSON.readTree(Serialization.asJson(object)));
-    } catch (JsonProcessingException e) {
+      // IntOrString, …) — render through the shared mapper first so the
+      // emitted YAML keeps its style (block, no doc marker, non-null).
+      return yaml.writeValueAsString(KubeJson.MAPPER.valueToTree(object));
+    } catch (JacksonException e) {
       throw new IllegalStateException("object not serializable to YAML", e);
     }
   }
