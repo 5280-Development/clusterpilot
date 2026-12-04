@@ -6,7 +6,7 @@ plugins {
 }
 
 group = 'io.github.fifty280.cluster.pilot'
-version = '0.0.1-SNAPSHOT'
+version = '0.3.0-SNAPSHOT'
 
 java {
     toolchain {
@@ -225,6 +225,7 @@ tasks.named('check') {
 // gradle -Prelease bootJar releasePackage → jlink runtime + jpackage installer.
 
 tasks.register('releasePackage') {
+    notCompatibleWithConfigurationCache('reads project properties at execution time')
     onlyIf { findProperty('release') != null }
     dependsOn 'bootJar'
     def inputDir = layout.buildDirectory.dir('package-input')
@@ -245,15 +246,15 @@ tasks.register('releasePackage') {
             from tasks.bootJar.archiveFile
             into inputDir
         }
-        exec {
+        providers.exec {
             executable "${jdkHome}/bin/jlink"
             args '--add-modules', modules,
                  '--module-path', "${jdkHome}/jmods",
                  '--include-locales', 'en',
                  '--strip-debug', '--no-man-pages', '--no-header-files',
                  '--output', runtimeDir.get()
-        }
-        exec {
+        }.result.get()
+        providers.exec {
             executable "${jdkHome}/bin/jpackage"
             args '--type', type,
                  '--name', 'clusterpilot',
@@ -264,6 +265,6 @@ tasks.register('releasePackage') {
                  '--main-class', mainClass,
                  '--runtime-image', runtimeDir.get().asFile,
                  '--dest', distDir.get().asFile
-        }
+        }.result.get()
     }
 }
