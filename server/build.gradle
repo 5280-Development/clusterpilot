@@ -150,7 +150,8 @@ publishing {
     repositories {
         maven {
             name = 'GitHubPackages'
-            url = uri('https://maven.pkg.github.com/paul-tinius/clusterpilot')
+            url = uri('https://maven.pkg.github.com/' +
+                (findProperty('clusterpilot.publish.repo') ?: 'Fifty280-Development/clusterpilot'))
             credentials {
                 username = providers.gradleProperty('gpr.user')
                     .orElse(providers.environmentVariable('GITHUB_ACTOR'))

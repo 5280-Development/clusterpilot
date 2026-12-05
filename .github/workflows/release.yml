@@ -35,8 +35,9 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             V="${{ github.event.inputs.version }}"
           else
-            V="${GITHUB_REF_NAME#v}"
+            V="$GITHUB_REF_NAME"
           fi
+          V="${V#v}"   # tolerate a leading v on the dispatch input
           echo "version=$V" >> "$GITHUB_OUTPUT"
           echo "tag=v$V" >> "$GITHUB_OUTPUT"
 
@@ -65,10 +66,11 @@ jobs:
     steps:
       - run: |
           TAG="${{ needs.metadata.outputs.tag }}"
-          if gh release view "$TAG" >/dev/null 2>&1; then
+          REPO="${{ github.repository }}"
+          if gh release view "$TAG" -R "$REPO" >/dev/null 2>&1; then
             echo "release $TAG already exists — legs will upload assets onto it"
           else
-            gh release create "$TAG" --target "$GITHUB_SHA" --generate-notes
+            gh release create "$TAG" -R "$REPO" --target "$GITHUB_SHA" --generate-notes
           fi
 
   package:
@@ -137,4 +139,4 @@ jobs:
         env:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew :server:publish -Pclusterpilot.publish.version=${{ needs.metadata.outputs.version }} --no-daemon
+        run: ./gradlew :server:publish -Pclusterpilot.publish.version=${{ needs.metadata.outputs.version }} -Pclusterpilot.publish.repo=${{ github.repository }} --no-daemon
