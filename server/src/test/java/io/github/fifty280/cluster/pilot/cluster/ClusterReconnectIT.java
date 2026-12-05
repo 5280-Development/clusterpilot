@@ -1,5 +1,6 @@
 package io.github.fifty280.cluster.pilot.cluster;
 
+import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.timeout;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.await;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.shutdownQuietly;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.sourceOf;
@@ -156,7 +157,7 @@ class ClusterReconnectIT {
   }
 
   private ConnectionEvent pollEvent(String description) throws InterruptedException {
-    ConnectionEvent event = events.poll(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS);
+    ConnectionEvent event = events.poll(timeout(TIMEOUT).toMillis(), TimeUnit.MILLISECONDS);
     assertThat(event).as("expected event: %s", description).isNotNull();
     return event;
   }

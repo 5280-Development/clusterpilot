@@ -1,5 +1,6 @@
 package io.github.fifty280.cluster.pilot.pf;
 
+import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.timeout;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.await;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -237,7 +238,7 @@ class PortForwardServiceIT {
         (pod, remotePort, bindAddress, localPort) -> {
           entered.countDown();
           try {
-            assertThat(release.await(10, TimeUnit.SECONDS))
+            assertThat(release.await(timeout(Duration.ofSeconds(10)).toMillis(), TimeUnit.MILLISECONDS))
                 .as("test released the parked open")
                 .isTrue();
           } catch (InterruptedException e) {
@@ -317,7 +318,7 @@ class PortForwardServiceIT {
 
     AtomicReference<Throwable> failure = new AtomicReference<>();
     Thread caller = parkedForward(failure);
-    assertThat(entered.await(10, TimeUnit.SECONDS))
+    assertThat(entered.await(timeout(Duration.ofSeconds(10)).toMillis(), TimeUnit.MILLISECONDS))
         .as("forward parked inside the opener")
         .isTrue();
 
@@ -343,7 +344,7 @@ class PortForwardServiceIT {
 
     AtomicReference<Throwable> failure = new AtomicReference<>();
     Thread caller = parkedForward(failure);
-    assertThat(entered.await(10, TimeUnit.SECONDS))
+    assertThat(entered.await(timeout(Duration.ofSeconds(10)).toMillis(), TimeUnit.MILLISECONDS))
         .as("forward parked inside the opener")
         .isTrue();
 
@@ -369,7 +370,7 @@ class PortForwardServiceIT {
 
     AtomicReference<Throwable> failure = new AtomicReference<>();
     Thread caller = parkedForward(failure);
-    assertThat(entered.await(10, TimeUnit.SECONDS))
+    assertThat(entered.await(timeout(Duration.ofSeconds(10)).toMillis(), TimeUnit.MILLISECONDS))
         .as("forward parked inside the opener")
         .isTrue();
 

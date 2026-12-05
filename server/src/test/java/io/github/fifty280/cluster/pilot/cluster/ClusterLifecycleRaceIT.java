@@ -1,5 +1,6 @@
 package io.github.fifty280.cluster.pilot.cluster;
 
+import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.timeout;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.await;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.shutdownQuietly;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.sourceOf;
@@ -186,7 +187,7 @@ class ClusterLifecycleRaceIT {
           executor.submit(() -> manager.connect(new ConnectRequest("ctx", ProtectionState.OPEN)));
       // The connection is registered but the CONNECTED transition is still
       // blocked inside the gated scheduler.
-      assertThat(healthCheckReached.await(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS))
+      assertThat(healthCheckReached.await(timeout(TIMEOUT).toMillis(), TimeUnit.MILLISECONDS))
           .as("connect parked between registration and CONNECTED transition")
           .isTrue();
 
@@ -320,7 +321,7 @@ class ClusterLifecycleRaceIT {
   private ConnectionEvent pollEvent(
       LinkedBlockingQueue<ConnectionEvent> events, String description)
       throws InterruptedException {
-    ConnectionEvent event = events.poll(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS);
+    ConnectionEvent event = events.poll(timeout(TIMEOUT).toMillis(), TimeUnit.MILLISECONDS);
     assertThat(event).as("expected event: %s", description).isNotNull();
     return event;
   }
