@@ -47,11 +47,20 @@ if [[ -z "${JAVA_HOME:-}" ]]; then
   else
     JAVA_HOME="$HOME/.sdkman/candidates/java/current"
   fi
+else
+  # CI Windows runners hand a C:\... path to git-bash — normalize for -x tests.
+  case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*|Windows_NT) JAVA_HOME="$(cygpath -u "$JAVA_HOME")" ;;
+  esac
 fi
 export JAVA_HOME
 GRADLEW="${GRADLEW:-$ROOT_DIR/gradlew}"
 
-if [[ ! -x "$JAVA_HOME/bin/jpackage" || ! -x "$JAVA_HOME/bin/jlink" ]]; then
+EXE_SUFFIX=""
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*|Windows_NT) EXE_SUFFIX=".exe" ;;
+esac
+if [[ ! -x "$JAVA_HOME/bin/jpackage$EXE_SUFFIX" || ! -x "$JAVA_HOME/bin/jlink$EXE_SUFFIX" ]]; then
   echo "release-build: JAVA_HOME ($JAVA_HOME) has no jpackage/jlink — point it at a full JDK 21+." >&2
   exit 2
 fi

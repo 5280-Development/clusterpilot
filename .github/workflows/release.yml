@@ -1,0 +1,137 @@
+name: release
+
+# Push a v* tag (or dispatch with a version) to: run the full suite, build the
+# installer matrix, publish the Maven artifact to GitHub Packages and attach
+# the installers to a GitHub Release. jpackage can't cross-build, so each
+# installer is produced on a native runner — the release is created first so
+# every leg can upload its own asset directly.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version (e.g. 0.3.0); tag v<version> is created on the dispatch SHA"
+        required: true
+
+env:
+  CLUSTERPILOT_SKIP_UI: "true"     # committed ui/dist is embedded, same as ci
+  CLUSTERPILOT_SKIP_TESTS: "true"  # the verify job gates tests once for all legs
+
+jobs:
+  metadata:
+    name: resolve version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.resolve.outputs.version }}
+      tag: ${{ steps.resolve.outputs.tag }}
+    steps:
+      - id: resolve
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            V="${{ github.event.inputs.version }}"
+          else
+            V="${GITHUB_REF_NAME#v}"
+          fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "tag=v$V" >> "$GITHUB_OUTPUT"
+
+  verify:
+    name: verify (unit + integration)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - run: ./gradlew :server:verify --no-daemon
+
+  release-notes:
+    name: create release
+    needs: [metadata, verify]
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - run: |
+          TAG="${{ needs.metadata.outputs.tag }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "release $TAG already exists — legs will upload assets onto it"
+          else
+            gh release create "$TAG" --target "$GITHUB_SHA" --generate-notes
+          fi
+
+  package:
+    name: package ${{ matrix.label }}
+    needs: [metadata, verify, release-notes]
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, label: "macos-arm64 dmg", types: "dmg" }
+          - { os: ubuntu-latest, label: "linux-x86_64 deb+rpm", types: "deb rpm" }
+          - { os: ubuntu-24.04-arm, label: "linux-arm64 deb+rpm", types: "deb rpm" }
+          - { os: windows-latest, label: "windows-x86_64 exe", types: "exe", experimental: true }
+    runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.experimental == true }}
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Install rpmbuild
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq rpm
+
+      # The installer filename + app-version derive from the project version —
+      # pin it to the tag for the duration of this job only.
+      - name: Pin version
+        shell: bash
+        run: sed -i "s/^version = '.*'/version = '${{ needs.metadata.outputs.version }}'/" server/build.gradle
+
+      - name: Build installers
+        shell: bash
+        run: |
+          for t in ${{ matrix.types }}; do
+            scripts/release-build.sh "$t"
+          done
+
+      - name: Upload artifacts to release
+        shell: bash
+        run: gh release upload "${{ needs.metadata.outputs.tag }}" server/build/dist/clusterpilot-* --clobber
+
+  publish:
+    name: maven -> GitHub Packages
+    needs: [metadata, verify]
+    permissions:
+      packages: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Publish
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew :server:publish -Pclusterpilot.publish.version=${{ needs.metadata.outputs.version }} --no-daemon
