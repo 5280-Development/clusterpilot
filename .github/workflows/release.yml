@@ -70,7 +70,9 @@ jobs:
           if gh release view "$TAG" -R "$REPO" >/dev/null 2>&1; then
             echo "release $TAG already exists — legs will upload assets onto it"
           else
-            gh release create "$TAG" -R "$REPO" --target "$GITHUB_SHA" --generate-notes
+            # Draft: asset uploads are only possible before publish under
+            # immutable releases — finalize publishes once all legs land.
+            gh release create "$TAG" -R "$REPO" --draft --target "$GITHUB_SHA" --generate-notes
           fi
 
   package:
@@ -107,7 +109,8 @@ jobs:
       # pin it to the tag for the duration of this job only.
       - name: Pin version
         shell: bash
-        run: sed -i "s/^version = '.*'/version = '${{ needs.metadata.outputs.version }}'/" server/build.gradle
+        # -i.bak + rm is the portable idiom — BSD sed requires a suffix arg.
+        run: sed -i.bak "s/^version = '.*'/version = '${{ needs.metadata.outputs.version }}'/" server/build.gradle && rm server/build.gradle.bak
 
       - name: Build installers
         shell: bash
@@ -118,7 +121,21 @@ jobs:
 
       - name: Upload artifacts to release
         shell: bash
-        run: gh release upload "${{ needs.metadata.outputs.tag }}" server/build/dist/clusterpilot-* --clobber
+        run: gh release upload "${{ needs.metadata.outputs.tag }}" -R "${{ github.repository }}" server/build/dist/clusterpilot-* --clobber
+
+  # Immutable releases reject asset uploads once published, so the release is
+  # created as a draft and flipped live only after every package leg landed.
+  finalize:
+    name: publish release
+    needs: [metadata, release-notes, package]
+    if: always() && needs.package.result == 'success'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - run: gh release edit "${{ needs.metadata.outputs.tag }}" -R "${{ github.repository }}" --draft=false
 
   publish:
     name: maven -> GitHub Packages
