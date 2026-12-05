@@ -67,6 +67,12 @@ jobs:
       - run: |
           TAG="${{ needs.metadata.outputs.tag }}"
           REPO="${{ github.repository }}"
+          # Create the tag ref up front: drafts otherwise defer tag creation to
+          # publish-time, where a tag-creation ruleset can reject it and leave
+          # the release stuck.
+          if ! gh api "repos/$REPO/git/refs/tags/$TAG" >/dev/null 2>&1; then
+            gh api "repos/$REPO/git/refs" -f "ref=refs/tags/$TAG" -f "sha=$GITHUB_SHA"
+          fi
           if gh release view "$TAG" -R "$REPO" >/dev/null 2>&1; then
             echo "release $TAG already exists — legs will upload assets onto it"
           else
@@ -156,4 +162,13 @@ jobs:
         env:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew :server:publish -Pclusterpilot.publish.version=${{ needs.metadata.outputs.version }} -Pclusterpilot.publish.repo=${{ github.repository }} --no-daemon
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        # Re-dispatch idempotency: a published version can't be re-PUT (409).
+        run: |
+          V="${{ needs.metadata.outputs.version }}"
+          PKG="io.github.fifty280.cluster.pilot.clusterpilot"
+          if gh api "orgs/${{ github.repository_owner }}/packages/maven/$PKG/versions" --jq '.[].name' 2>/dev/null | grep -qx "$V"; then
+            echo "version $V already published — skipping"
+            exit 0
+          fi
+          ./gradlew :server:publish -Pclusterpilot.publish.version=$V -Pclusterpilot.publish.repo=${{ github.repository }} --no-daemon
