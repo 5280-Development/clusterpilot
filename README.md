@@ -1,6 +1,11 @@
 # ClusterPilot
 
-[![ci](https://github.com/paul-tinius/clusterpilot/actions/workflows/ci.yml/badge.svg)](https://github.com/paul-tinius/clusterpilot/actions/workflows/ci.yml)
+[![ci](https://github.com/5280-Development/clusterpilot/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/5280-Development/clusterpilot/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/5280-Development/clusterpilot/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/5280-Development/clusterpilot/actions/workflows/codeql.yml)
+[![release](https://img.shields.io/github/v/release/5280-Development/clusterpilot)](https://github.com/5280-Development/clusterpilot/releases)
+[![license](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+[![JDK](https://img.shields.io/badge/JDK-21-orange)](https://adoptium.net/temurin/releases/?version=21)
+[![downloads](https://img.shields.io/github/downloads/5280-Development/clusterpilot/total)](https://github.com/5280-Development/clusterpilot/releases)
 
 A Kubernetes client application: a Spring Boot server exposing a fully
 OpenAPI-documented cluster API plus a React/Vite single-page UI embedded
