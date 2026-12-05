@@ -201,6 +201,10 @@ tasks.register('integrationTest', Test) {
     // dev loop; revisit with a separate connect-probe timeout if IT wall
     // clock becomes the bottleneck.
     maxParallelForks = 1
+    // CI runners starve the mock's Vert.x loop: the 10s fabric8 default
+    // produced NoStackTraceTimeoutException flakes (HealthServiceIT) and
+    // app-side 500s (TableFilterIT). Only the test JVM sees this.
+    systemProperty 'kubernetes.request.timeout', '60000'
     shouldRunAfter tasks.test
     testLogging {
         events 'passed', 'skipped', 'failed'

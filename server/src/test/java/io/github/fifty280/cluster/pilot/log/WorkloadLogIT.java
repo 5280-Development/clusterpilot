@@ -4,6 +4,7 @@ import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.await;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.sourceOf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.shutdownQuietly;
+import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.timeout;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -328,7 +329,7 @@ class WorkloadLogIT {
 
   /** Next {@code log} frame carrying a real line (notices are skipped). */
   private JsonNode nextLine() {
-    long deadline = System.nanoTime() + Duration.ofSeconds(10).toNanos();
+    long deadline = System.nanoTime() + timeout(Duration.ofSeconds(10)).toNanos();
     while (System.nanoTime() < deadline) {
       JsonNode frame = ws.nextFrameOfType("log");
       JsonNode payload = frame.get("payload");
@@ -341,7 +342,7 @@ class WorkloadLogIT {
 
   /** Next {@code log} frame carrying a notice (line frames are skipped). */
   private JsonNode nextNotice() {
-    long deadline = System.nanoTime() + Duration.ofSeconds(10).toNanos();
+    long deadline = System.nanoTime() + timeout(Duration.ofSeconds(10)).toNanos();
     while (System.nanoTime() < deadline) {
       JsonNode frame = ws.nextFrameOfType("log");
       JsonNode payload = frame.get("payload");
