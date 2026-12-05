@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.shutdownQuietly;
 
+import io.github.fifty280.cluster.pilot.cluster.TestClusterSupport;
 import io.github.fifty280.cluster.pilot.cluster.ClusterConnectionManager;
 import io.github.fifty280.cluster.pilot.cluster.ClusterSession;
 import io.github.fifty280.cluster.pilot.cluster.ConnectionOwnerResolver;
@@ -142,7 +143,7 @@ class LogServiceTest {
           LogWatch openWatch(PodResource podResource, String container, int tail) {
             openInFlight.countDown();
             try {
-              finishOpen.await(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS);
+              finishOpen.await(TestClusterSupport.timeout(TIMEOUT).toMillis(), TimeUnit.MILLISECONDS);
             } catch (InterruptedException e) {
               Thread.currentThread().interrupt();
             }
@@ -155,7 +156,7 @@ class LogServiceTest {
               WsFrames.CHANNEL_LOGS, "ctx", ns, null,
               Map.of("source", "pods", "name", "p"));
       service.retain(ConnectionOwnerResolver.LOCAL, sub);
-      assertThat(openInFlight.await(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS))
+      assertThat(openInFlight.await(TestClusterSupport.timeout(TIMEOUT).toMillis(), TimeUnit.MILLISECONDS))
           .as("starter reached the blocking watch open")
           .isTrue();
 
@@ -242,7 +243,7 @@ class LogServiceTest {
               Map.of("source", "pods", "name", "p"));
 
       service.retain(ConnectionOwnerResolver.LOCAL, stuckSub);
-      assertThat(stuckOpenInFlight.await(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS))
+      assertThat(stuckOpenInFlight.await(TestClusterSupport.timeout(TIMEOUT).toMillis(), TimeUnit.MILLISECONDS))
           .as("the stuck subscription reached its blocking watch open")
           .isTrue();
 
@@ -295,7 +296,7 @@ class LogServiceTest {
         .thenAnswer(
             invocation -> {
               lookupInFlight.countDown();
-              finishLookup.await(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS);
+              finishLookup.await(TestClusterSupport.timeout(TIMEOUT).toMillis(), TimeUnit.MILLISECONDS);
               return Optional.of(clusterSession);
             });
 
@@ -306,7 +307,7 @@ class LogServiceTest {
               WsFrames.CHANNEL_LOGS, "ctx", ns, null,
               Map.of("source", "deployments", "name", "web"));
       service.retain(ConnectionOwnerResolver.LOCAL, sub);
-      assertThat(lookupInFlight.await(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS))
+      assertThat(lookupInFlight.await(TestClusterSupport.timeout(TIMEOUT).toMillis(), TimeUnit.MILLISECONDS))
           .as("starter parked in the session lookup, before the listener attach")
           .isTrue();
 
@@ -316,7 +317,7 @@ class LogServiceTest {
       assertThat(service.subscriptionCount()).isZero();
       finishLookup.countDown();
 
-      assertThat(attachAttempted.await(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS))
+      assertThat(attachAttempted.await(TestClusterSupport.timeout(TIMEOUT).toMillis(), TimeUnit.MILLISECONDS))
           .as("start() ran to its listener attach")
           .isTrue();
       await(

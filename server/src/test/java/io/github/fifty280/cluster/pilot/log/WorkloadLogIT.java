@@ -322,9 +322,29 @@ class WorkloadLogIT {
   private void subscribe(String context, String namespace, Map<String, Object> params)
       throws IOException {
     ws.send(subscription("subscribe", context, namespace, params));
-    JsonNode ack = ws.nextFrame("subscribed ack");
-    assertThat(ack.get("type").asText()).isEqualTo("subscribed");
+    JsonNode ack = nextAck();
+    assertThat(ack.get("type").asText()).as("ack frame: %s", ack).isEqualTo("subscribed");
     assertThat(ack.get("channel").asText()).isEqualTo("logs");
+  }
+
+  /**
+   * Next ack-type frame. {@code connection-status} frames published by
+   * {@code @BeforeEach}'s connect transitions can reach a freshly attached
+   * session ahead of the subscribe ack — skip anything that is not an ack.
+   */
+  private JsonNode nextAck() {
+    long deadline = System.nanoTime() + timeout(Duration.ofSeconds(10)).toNanos();
+    while (System.nanoTime() < deadline) {
+      JsonNode frame = ws.pollFrame(Duration.ofMillis(200));
+      if (frame == null) {
+        continue;
+      }
+      String type = frame.path("type").asText();
+      if (type.equals("subscribed") || type.equals("error")) {
+        return frame;
+      }
+    }
+    throw new AssertionError("timed out waiting for subscribe ack");
   }
 
   /** Next {@code log} frame carrying a real line (notices are skipped). */

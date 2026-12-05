@@ -1,5 +1,6 @@
 package io.github.fifty280.cluster.pilot.crd;
 
+import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.timeout;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.await;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.shutdownQuietly;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.sourceOf;
@@ -101,7 +102,7 @@ class CrdDiscoveryIT {
   private static ConnectionEvent pollEvent(
       LinkedBlockingQueue<ConnectionEvent> events, String description)
       throws InterruptedException {
-    ConnectionEvent event = events.poll(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS);
+    ConnectionEvent event = events.poll(timeout(TIMEOUT).toMillis(), TimeUnit.MILLISECONDS);
     assertThat(event).as("expected event: %s", description).isNotNull();
     return event;
   }
@@ -388,7 +389,7 @@ class CrdDiscoveryIT {
               () -> shared.connect(new ConnectRequest("ctx", ProtectionState.OPEN)),
               "owner-b-connect");
       attach.start();
-      assertThat(reg.secondCallBlocked.await(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS))
+      assertThat(reg.secondCallBlocked.await(timeout(TIMEOUT).toMillis(), TimeUnit.MILLISECONDS))
           .as("owner-b's attach parked inside its second registration")
           .isTrue();
 
@@ -438,7 +439,7 @@ class CrdDiscoveryIT {
             void beforeReconcileSweep() {
               atSweep.countDown();
               try {
-                addDone.await(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS);
+                addDone.await(timeout(TIMEOUT).toMillis(), TimeUnit.MILLISECONDS);
               } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
               }
@@ -471,7 +472,7 @@ class CrdDiscoveryIT {
 
         // Reconcile is parked just before its (live, registered) snapshot;
         // land a live ADD inside the window the two-phase read left open.
-        assertThat(atSweep.await(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS))
+        assertThat(atSweep.await(timeout(TIMEOUT).toMillis(), TimeUnit.MILLISECONDS))
             .as("reconcile reached its snapshot point")
             .isTrue();
         createCrd(CrdFixtures.clusterScopedCrd());
@@ -520,7 +521,7 @@ class CrdDiscoveryIT {
             void beforeReconcileRelease(String key) {
               atRelease.countDown();
               try {
-                addDone.await(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS);
+                addDone.await(timeout(TIMEOUT).toMillis(), TimeUnit.MILLISECONDS);
               } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
               }
@@ -551,7 +552,7 @@ class CrdDiscoveryIT {
 
         proxy.restore();
         assertThat(pollEvent(events, "re-CONNECTED").status()).isEqualTo(Status.CONNECTED);
-        assertThat(atRelease.await(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS))
+        assertThat(atRelease.await(timeout(TIMEOUT).toMillis(), TimeUnit.MILLISECONDS))
             .as("reconcile reached the release loop for the swept key")
             .isTrue();
 
@@ -698,7 +699,7 @@ class CrdDiscoveryIT {
               if ("widgets.example.com".equals(key)) {
                 inReleaseGap.countDown();
                 try {
-                  finishRelease.await(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS);
+                  finishRelease.await(timeout(TIMEOUT).toMillis(), TimeUnit.MILLISECONDS);
                 } catch (InterruptedException e) {
                   Thread.currentThread().interrupt();
                 }
@@ -730,7 +731,7 @@ class CrdDiscoveryIT {
         proxy.restore();
         assertThat(pollEvent(events, "ctx-p re-CONNECTED").status())
             .isEqualTo(Status.CONNECTED);
-        assertThat(inReleaseGap.await(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS))
+        assertThat(inReleaseGap.await(timeout(TIMEOUT).toMillis(), TimeUnit.MILLISECONDS))
             .as("reconcile parked inside the claimedElsewhere→deregister gap")
             .isTrue();
 
@@ -828,7 +829,7 @@ class CrdDiscoveryIT {
             if ("widgets.example.com".equals(KindRegistry.dynamicKey(crd))) {
               atBackfillClaim.countDown();
               try {
-                deleteDone.await(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS);
+                deleteDone.await(timeout(TIMEOUT).toMillis(), TimeUnit.MILLISECONDS);
               } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
               }
@@ -842,7 +843,7 @@ class CrdDiscoveryIT {
               () -> mgr.connect(new ConnectRequest("ctx-bf", ProtectionState.OPEN)),
               "ctx-bf-connect");
       connect.start();
-      assertThat(atBackfillClaim.await(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS))
+      assertThat(atBackfillClaim.await(timeout(TIMEOUT).toMillis(), TimeUnit.MILLISECONDS))
           .as("populate parked over a snapshot item that is about to be deleted")
           .isTrue();
 
@@ -854,7 +855,7 @@ class CrdDiscoveryIT {
           "delete reached the informer store",
           TIMEOUT,
           () -> crdInformer.get().getStore().getByKey("widgets.example.com") == null);
-      assertThat(reg.attempted.await(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS))
+      assertThat(reg.attempted.await(timeout(TIMEOUT).toMillis(), TimeUnit.MILLISECONDS))
           .as("onCrdDelete ran its release against the unclaimed key")
           .isTrue();
       deleteDone.countDown();

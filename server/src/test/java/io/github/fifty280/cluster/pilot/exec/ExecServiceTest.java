@@ -11,6 +11,7 @@ import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import io.github.fifty280.cluster.pilot.cluster.TestClusterSupport;
 import io.github.fifty280.cluster.pilot.cluster.ClusterConnectionManager;
 import io.github.fifty280.cluster.pilot.cluster.ClusterSession;
 import io.github.fifty280.cluster.pilot.cluster.model.ProtectionState;
@@ -134,7 +135,7 @@ class ExecServiceTest {
               String[] command) {
             openInFlight.countDown();
             try {
-              finishOpen.await(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS);
+              finishOpen.await(TestClusterSupport.timeout(TIMEOUT).toMillis(), TimeUnit.MILLISECONDS);
             } catch (InterruptedException e) {
               Thread.currentThread().interrupt();
             }
@@ -143,7 +144,7 @@ class ExecServiceTest {
         };
     try {
       service.retain("alice", SUB);
-      assertThat(openInFlight.await(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS))
+      assertThat(openInFlight.await(TestClusterSupport.timeout(TIMEOUT).toMillis(), TimeUnit.MILLISECONDS))
           .as("starter reached the blocking exec open")
           .isTrue();
 
@@ -179,7 +180,7 @@ class ExecServiceTest {
             invocation -> {
               stdinRequested.countDown();
               try {
-                finishStdin.await(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS);
+                finishStdin.await(TestClusterSupport.timeout(TIMEOUT).toMillis(), TimeUnit.MILLISECONDS);
               } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
               }
@@ -201,7 +202,7 @@ class ExecServiceTest {
         };
     try {
       service.retain("alice", SUB);
-      assertThat(stdinRequested.await(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS))
+      assertThat(stdinRequested.await(TestClusterSupport.timeout(TIMEOUT).toMillis(), TimeUnit.MILLISECONDS))
           .as("opening thread parked in the post-open window")
           .isTrue();
 

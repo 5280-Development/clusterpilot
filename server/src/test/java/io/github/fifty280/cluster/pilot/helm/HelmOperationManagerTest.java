@@ -1,5 +1,6 @@
 package io.github.fifty280.cluster.pilot.helm;
 
+import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.timeout;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.await;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -103,7 +104,7 @@ class HelmOperationManagerTest {
 
     HelmOpStatus op =
         manager.install("ctx", new HelmOpRequest.Install("wp", "apps", "c", "key: value\n"));
-    assertThat(runner.started.await(10, TimeUnit.SECONDS)).isTrue();
+    assertThat(runner.started.await(timeout(Duration.ofSeconds(10)).toMillis(), TimeUnit.MILLISECONDS)).isTrue();
     Path valuesFile = runner.valuesFile.get();
     assertThat(valuesFile).isNotNull();
     assertThat(valuesFile).exists();
