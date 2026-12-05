@@ -101,7 +101,9 @@ public class ActionService {
 
   /** One Go-style duration segment, e.g. {@code 1m} / {@code 30s} / {@code 500ms}. */
   private static final Pattern DURATION_SEGMENT =
-      Pattern.compile("(\\d+(?:\\.\\d+)?)(ns|us|µs|ms|s|m|h)");
+      // Possessive quantifiers — the value is API-supplied, and a
+      // backtracking number group is a ReDoS surface on long digit runs.
+      Pattern.compile("(\\d++(?:\\.\\d++)?)(ns|us|µs|ms|s|m|h)");
 
   /** JSON for patch bodies and for reading conditions off arbitrary kinds. */
   private static final ObjectMapper JSON = KubeJson.MAPPER;
@@ -579,6 +581,9 @@ public class ActionService {
   private static Duration parseTimeout(String raw) {
     if (raw == null || raw.isBlank()) {
       return DEFAULT_WAIT_TIMEOUT;
+    }
+    if (raw.trim().length() > 64) {
+      throw new InvalidActionException("invalid timeout '" + raw + "'");
     }
     Matcher matcher = DURATION_SEGMENT.matcher(raw.trim());
     int pos = 0;
