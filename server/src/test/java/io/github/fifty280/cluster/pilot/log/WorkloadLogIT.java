@@ -334,17 +334,23 @@ class WorkloadLogIT {
    */
   private JsonNode nextAck() {
     long deadline = System.nanoTime() + timeout(Duration.ofSeconds(10)).toNanos();
-    while (System.nanoTime() < deadline) {
-      JsonNode frame = ws.pollFrame(Duration.ofMillis(200));
-      if (frame == null) {
-        continue;
+    List<JsonNode> skipped = new ArrayList<>();
+    try {
+      while (System.nanoTime() < deadline) {
+        JsonNode frame = ws.pollFrame(Duration.ofMillis(200));
+        if (frame == null) {
+          continue;
+        }
+        String type = frame.path("type").asText();
+        if (type.equals("subscribed") || type.equals("error")) {
+          return frame;
+        }
+        skipped.add(frame);
       }
-      String type = frame.path("type").asText();
-      if (type.equals("subscribed") || type.equals("error")) {
-        return frame;
-      }
+      throw new AssertionError("timed out waiting for subscribe ack");
+    } finally {
+      skipped.forEach(ws::releaseFrame);
     }
-    throw new AssertionError("timed out waiting for subscribe ack");
   }
 
   /** Next {@code log} frame carrying a real line (notices are skipped). */
