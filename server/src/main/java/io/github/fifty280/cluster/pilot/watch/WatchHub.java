@@ -352,11 +352,15 @@ public class WatchHub extends TextWebSocketHandler implements DisposableBean {
       bySession
           .computeIfAbsent(session.getId(), k -> ConcurrentHashMap.newKeySet())
           .add(subscription);
+      // Ack before first-subscriber kickoff: both the ack and any frames a
+      // producer emits are enqueued on the single fanout thread, so acking
+      // first here guarantees the client never sees stream frames ahead of
+      // the subscribe ack.
+      emit(session, WsFrames.subscribed(subscription));
       if (set.size() == 1) {
         fireFirstSubscriber(owner, subscription);
       }
     }
-    emit(session, WsFrames.subscribed(subscription));
   }
 
   private void onUnsubscribe(WebSocketSession session, Subscription subscription) {

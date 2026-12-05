@@ -7,6 +7,8 @@ import tools.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.net.URI;
 import java.time.Duration;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
@@ -28,6 +30,7 @@ public final class WsTestClient {
 
   private final WebSocketSession session;
   private final BlockingQueue<JsonNode> frames;
+  private final Deque<JsonNode> releasedFrames = new ArrayDeque<>();
 
   private WsTestClient(WebSocketSession session, BlockingQueue<JsonNode> frames) {
     this.session = session;
@@ -73,11 +76,24 @@ public final class WsTestClient {
 
   public JsonNode pollFrame(Duration timeout) {
     try {
+      JsonNode released = releasedFrames.poll();
+      if (released != null) {
+        return released;
+      }
       return frames.poll(timeout.toMillis(), TimeUnit.MILLISECONDS);
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
       throw new AssertionError("interrupted waiting for frame");
     }
+  }
+
+  /**
+   * Push a consumed-but-unwanted frame back so the next {@link #pollFrame}
+   * returns it ahead of anything still queued — for consumers that peeked at
+   * a frame belonging to a later assertion.
+   */
+  public void releaseFrame(JsonNode frame) {
+    releasedFrames.addLast(frame);
   }
 
   public JsonNode nextFrame(String description) {
