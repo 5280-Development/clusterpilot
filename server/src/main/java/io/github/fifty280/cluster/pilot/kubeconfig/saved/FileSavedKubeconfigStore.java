@@ -108,6 +108,7 @@ public class FileSavedKubeconfigStore implements SavedKubeconfigStore {
 
   public FileSavedKubeconfigStore(
       @Value("${clusterpilot.kubeconfigs-path:${user.home}/.clusterpilot/kubeconfigs}") Path dir) {
+    dir = dir.toAbsolutePath().normalize();
     this.dir = dir;
     this.manifest = dir.resolve(MANIFEST);
   }
@@ -211,7 +212,20 @@ public class FileSavedKubeconfigStore implements SavedKubeconfigStore {
    * store whose validation rules ever loosen.
    */
   private Path copyPath(SavedKubeconfigEntry entry) {
-    Path resolved = dir.resolve(entry.file()).normalize();
+    String file = entry.file();
+    // Re-validate the raw value at the sink: the manifest is writable state,
+    // so a hand-edited file: must not be able to traverse out of the dir
+    // even if the record's own checks are bypassed.
+    if (file == null
+        || file.isBlank()
+        || file.equals(".")
+        || file.contains("..")
+        || file.indexOf('/') >= 0
+        || file.indexOf('\\') >= 0) {
+      throw new IllegalStateException(
+          "manifest entry '" + entry.name() + "' carries an illegal filename: " + file);
+    }
+    Path resolved = dir.resolve(file).normalize();
     if (!resolved.getParent().equals(dir.normalize()) || resolved.getFileName() == null) {
       throw new IllegalStateException(
           "manifest entry '" + entry.name() + "' escapes the store dir: " + entry.file());

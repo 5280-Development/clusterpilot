@@ -18,6 +18,10 @@ public class LocalSecurityConfig {
 
   @Bean
   SecurityFilterChain localSecurityFilterChain(HttpSecurity http) throws Exception {
+    // CSRF protection is N/A in the local profile: the chain permits every
+    // request and issues no cookie or session credential, so a forged
+    // cross-site request carries no ambient authority to abuse. Hosted
+    // mode (OIDC) uses a different filter chain.
     return http.csrf(AbstractHttpConfigurer::disable)
         .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
         .build();
