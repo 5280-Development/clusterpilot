@@ -126,9 +126,20 @@ public final class TestClusterSupport {
     }
   }
 
+  /**
+   * Scales a wait bound for CI runners — they starve the mock's Vert.x
+   * loop, so bounds sized for a dev machine flake there while local runs
+   * keep the tight deadline. Only positive waits should use this; a
+   * negative window ("must NOT happen within") gains nothing from
+   * headroom and would just run slower.
+   */
+  public static Duration timeout(Duration base) {
+    return "true".equals(System.getenv("CI")) ? base.multipliedBy(3) : base;
+  }
+
   /** Poll {@code condition} until true or {@code timeout} elapses. */
   public static void await(String description, Duration timeout, BooleanSupplier condition) {
-    long deadline = System.nanoTime() + timeout.toNanos();
+    long deadline = System.nanoTime() + timeout(timeout).toNanos();
     while (!condition.getAsBoolean()) {
       if (System.nanoTime() > deadline) {
         Assertions.fail("timed out waiting for: " + description);

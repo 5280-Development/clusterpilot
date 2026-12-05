@@ -7,6 +7,7 @@ import static io.github.fifty280.cluster.pilot.crd.CrdFixtures.widgetCr;
 import static io.github.fifty280.cluster.pilot.crd.CrdFixtures.widgetCrdWithColumns;
 import static org.assertj.core.api.Assertions.assertThat;
 import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.shutdownQuietly;
+import static io.github.fifty280.cluster.pilot.cluster.TestClusterSupport.timeout;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -248,7 +249,7 @@ class DynamicResourceIT {
    * stale objects can produce deltas ahead of the one under test.
    */
   private JsonNode nextDeltaFor(String name) {
-    long deadline = System.nanoTime() + Duration.ofSeconds(10).toNanos();
+    long deadline = System.nanoTime() + timeout(Duration.ofSeconds(10)).toNanos();
     while (System.nanoTime() < deadline) {
       JsonNode frame = ws.pollFrame(Duration.ofMillis(200));
       if (frame != null
@@ -494,11 +495,11 @@ class DynamicResourceIT {
     // could be missed — retry-create inside the delta window so the leg
     // stays deterministic.
     JsonNode frame = null;
-    long deadline = System.nanoTime() + Duration.ofSeconds(10).toNanos();
+    long deadline = System.nanoTime() + timeout(Duration.ofSeconds(10)).toNanos();
     for (int i = 0; frame == null && System.nanoTime() < deadline; i++) {
       String name = "w-after-" + i;
       createCr(rdcOf("widgets.example.com"), name, "team-a");
-      long attemptDeadline = System.nanoTime() + Duration.ofSeconds(2).toNanos();
+      long attemptDeadline = System.nanoTime() + timeout(Duration.ofSeconds(2)).toNanos();
       while (frame == null && System.nanoTime() < attemptDeadline) {
         JsonNode f = ws.pollFrame(Duration.ofMillis(200));
         if (f != null
